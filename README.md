@@ -1,73 +1,30 @@
-# React + TypeScript + Vite
+# AI 口播短视频批量生成平台
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> 项目代号：AI Spokesperson Platform
 
-Currently, two official plugins are available:
+面向中小商家、销售团队、电商商家和短视频运营团队的 AI 数字人口播批量生成平台。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+用户输入商品、门店、活动、文档或 Excel 数据后，系统自动生成口播脚本、标题、封面文案、配音、数字人口播视频、字幕和竖屏短视频，并支持批量出片与下载。
 
-## React Compiler
+## 技术栈
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19 + TypeScript + Vite
+- Tailwind CSS v3.4.19 + shadcn/ui
+- Framer Motion + GSAP (动画)
+- react-countup + react-dropzone
+- Recharts (图表)
 
-## Expanding the ESLint configuration
+## 文档
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- [初始 PRD](docs/PRD.md)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 页面
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| 页面 | 路由 | 说明 |
+|------|------|------|
+| 落地页 | `/` | 产品展示、功能介绍、定价方案 |
+| 工作台 | `/#/dashboard` | 数据统计、快捷操作、任务列表 |
+| AI脚本工作室 | `/#/script-studio` | AI脚本生成、模板库 |
+| 视频制作向导 | `/#/video-creation` | 5步向导式视频制作 |
+| 批量生成 | `/#/batch-jobs` | Excel/CSV批量视频生成 |
+| 素材库 | `/#/assets` | 素材上传与管理 |
