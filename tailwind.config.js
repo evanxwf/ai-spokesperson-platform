@@ -13,6 +13,14 @@ module.exports = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          900: '#1a1a2e',
+          800: '#16213e',
+          700: '#1a3a5c',
+          600: '#2a5a8a',
+          500: '#3a7bd5',
+          400: '#6a9de5',
+          300: '#a0c4f7',
+          100: '#e8f1fc',
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -29,6 +37,10 @@ module.exports = {
         accent: {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
+          purple: '#7c3aed',
+          pink: '#ec4899',
+          cyan: '#06b6d4',
+          orange: '#f59e0b',
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
@@ -38,6 +50,18 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        neutral: {
+          900: '#0f172a',
+          700: '#334155',
+          500: '#64748b',
+          300: '#cbd5e1',
+          100: '#f1f5f9',
+          50: '#f8fafc',
+        },
+        success: '#10b981',
+        warning: '#f59e0b',
+        error: '#ef4444',
+        info: '#3b82f6',
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -49,15 +73,38 @@ module.exports = {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
+      spacing: {
+        '18': '4.5rem',
+        '22': '5.5rem',
+      },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
         xs: "calc(var(--radius) - 6px)",
+        '2xl': '16px',
+        '3xl': '20px',
       },
       boxShadow: {
         xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        card: '0 1px 3px rgba(0,0,0,0.08)',
+        'card-hover': '0 12px 40px rgba(0,0,0,0.12)',
+        'card-dark': '0 4px 24px rgba(0,0,0,0.2)',
+        'card-gradient': '0 8px 32px rgba(124,58,237,0.15)',
+        dropdown: '0 8px 24px rgba(0,0,0,0.12)',
+        toast: '0 8px 32px rgba(0,0,0,0.15)',
+      },
+      backgroundImage: {
+        'gradient-hero': 'linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #1a3a5c 100%)',
+        'gradient-brand': 'linear-gradient(135deg, #3a7bd5 0%, #7c3aed 50%, #ec4899 100%)',
+        'gradient-card': 'linear-gradient(180deg, rgba(26,26,46,0.95) 0%, rgba(22,33,62,0.98) 100%)',
+        'gradient-glow': 'radial-gradient(circle at 50% 0%, rgba(124,58,237,0.15) 0%, transparent 60%)',
       },
       keyframes: {
         "accordion-down": {
@@ -72,11 +119,26 @@ module.exports = {
           "0%,70%,100%": { opacity: "1" },
           "20%,50%": { opacity: "0" },
         },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        "fade-up": {
+          from: { opacity: '0', transform: 'translateY(30px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "caret-blink": "caret-blink 1.25s ease-out infinite",
+        shimmer: 'shimmer 2s infinite',
+        float: 'float 4s ease-in-out infinite',
+        "fade-up": "fade-up 0.5s ease-out forwards",
       },
     },
   },
