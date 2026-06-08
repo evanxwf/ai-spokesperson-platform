@@ -1,16 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
+import Dashboard from './pages/Dashboard'
 import Layout from './components/Layout'
-
-// Dashboard placeholder
-function Dashboard() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-neutral-900 mb-4">工作台</h1>
-      <p className="text-neutral-500">Dashboard workspace coming soon...</p>
-    </div>
-  )
-}
 
 // Script Studio placeholder
 function ScriptStudio() {
