@@ -20,7 +20,6 @@ import {
   Upload,
   Sparkles,
   LayoutTemplate,
-  Bell,
   TrendingUp,
   Download,
   RefreshCw,
@@ -34,7 +33,6 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  AlertCircle,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'

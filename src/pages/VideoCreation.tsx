@@ -30,7 +30,7 @@ import {
   ThumbsUp,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { avatars, voiceOptions, videoTemplates } from '@/lib/mockData'
+import { avatars, videoTemplates } from '@/lib/mockData'
 import {
   savedScripts,
   voicePresets,
@@ -76,21 +76,6 @@ const STEPS: StepConfig[] = [
   { id: 4, label: '视频模板' },
   { id: 5, label: '预览生成' },
 ]
-
-const stepIcons: Record<number, React.ReactNode> = {
-  1: <FileText className="w-4 h-4" />,
-  2: <User className="w-4 h-4" />,
-  3: <Volume2 className="w-4 h-4" />,
-  4: <Video className="w-4 h-4" />,
-  5: <Wand2 className="w-4 h-4" />,
-}
-
-/* ------------------------------------------------------------------ */
-/*  Step Icon Helper                                                   */
-/* ------------------------------------------------------------------ */
-function getStepIcon(stepId: number) {
-  return stepIcons[stepId] || <span className="text-xs font-semibold">{stepId}</span>
-}
 
 /* ------------------------------------------------------------------ */
 /*  Validation                                                         */
@@ -242,7 +227,7 @@ function StepIndicator({
           style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
         />
 
-        {steps.map((step, idx) => {
+        {steps.map((step) => {
           const isCompleted = currentStep > step.id
           const isCurrent = currentStep === step.id
           const isPending = currentStep < step.id
@@ -1503,7 +1488,7 @@ function Step5Preview({
     }
   }, [])
 
-  const stepStatuses = generationSteps.map((s, idx) => {
+  const stepStatuses = generationSteps.map((_, idx) => {
     if (idx < currentGenStep) return 'completed'
     if (idx === currentGenStep && isGenerating) return 'processing'
     if (idx === currentGenStep && genComplete) return 'completed'
