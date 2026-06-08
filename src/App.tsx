@@ -1,47 +1,11 @@
 import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
+import ScriptStudio from './pages/ScriptStudio'
+import VideoCreation from './pages/VideoCreation'
+import BatchJobs from './pages/BatchJobs'
+import AssetLibrary from './pages/AssetLibrary'
 import Layout from './components/Layout'
-
-// Script Studio placeholder
-function ScriptStudio() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-neutral-900 mb-4">AI脚本工作室</h1>
-      <p className="text-neutral-500">AI Script Studio coming soon...</p>
-    </div>
-  )
-}
-
-// Video Creation placeholder
-function VideoCreation() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-neutral-900 mb-4">视频制作</h1>
-      <p className="text-neutral-500">Video Creation Wizard coming soon...</p>
-    </div>
-  )
-}
-
-// Batch Jobs placeholder
-function BatchJobs() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-neutral-900 mb-4">批量生成</h1>
-      <p className="text-neutral-500">Batch Generation coming soon...</p>
-    </div>
-  )
-}
-
-// Asset Library placeholder
-function AssetLibrary() {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold text-neutral-900 mb-4">素材库</h1>
-      <p className="text-neutral-500">Asset Library coming soon...</p>
-    </div>
-  )
-}
 
 export default function App() {
   return (
