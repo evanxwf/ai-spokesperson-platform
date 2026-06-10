@@ -3,20 +3,44 @@ FastAPI application entry point.
 Registers all API routers, CORS middleware, and lifecycle events.
 """
 
+import logging
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.logging_config import RequestLoggingMiddleware, setup_logging
 from app.api import scripts, tts, avatars, videos, batches, assets
+
+setup_logging()
+logger = logging.getLogger("ai-spokesperson")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
+    logger.info("Starting %s v%s", settings.APP_NAME, settings.APP_VERSION)
+    logger.info("Database: %s", settings.DATABASE_URL.split("@")[1] if "@" in settings.DATABASE_URL else settings.DATABASE_URL)
+    logger.info("Redis: %s", settings.REDIS_URL)
+
+    from app.database import engine
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                __import__("sqlalchemy").text("SELECT 1")
+            )
+        logger.info("Database connection OK")
+    except Exception as e:
+        logger.error("Database connection failed: %s", e)
+        raise
+
     yield
+
     # Shutdown
+    await engine.dispose()
+    logger.info("Application shutdown complete")
 
 
 app = FastAPI(
@@ -27,7 +51,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS middleware
+# Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -35,6 +59,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestLoggingMiddleware)
 
 # --- Register API routers ---
 app.include_router(scripts.router, prefix="/api/v1")

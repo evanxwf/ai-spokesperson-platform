@@ -1,0 +1,201 @@
+"""
+SQLAlchemy ORM models — corresponds to TECH_SPEC Appendix C database schema.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import declarative_base, relationship
+
+Base = declarative_base()
+
+
+def _new_uuid() -> str:
+    return str(uuid.uuid4())
+
+
+def _now() -> datetime:
+    return datetime.utcnow()
+
+
+# ---------------------------------------------------------------------------
+# Minimal User / Workspace tables (referenced by core tables)
+# ---------------------------------------------------------------------------
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    email = Column(String(255), unique=True, nullable=False)
+    display_name = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=_now)
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    name = Column(String(100), nullable=False)
+    slug = Column(String(50), unique=True, nullable=False)
+    created_by = Column(UUID(as_uuid=False), ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), default=_now)
+
+
+# ---------------------------------------------------------------------------
+# Core tables
+# ---------------------------------------------------------------------------
+
+class Script(Base):
+    __tablename__ = "scripts"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False, index=True)
+    workspace_id = Column(UUID(as_uuid=False), ForeignKey("workspaces.id"), nullable=True)
+
+    industry = Column(String(50), nullable=False)
+    scene = Column(String(50), nullable=False)
+    style = Column(String(20), nullable=False)
+    product_info = Column(JSONB, nullable=False, default=dict)
+    scripts = Column(JSONB, nullable=False, default=list)
+    titles = Column(JSONB, default=list)
+    cover_text = Column(Text)
+    hashtags = Column(JSONB, default=list)
+    cost = Column(JSONB, default=dict)
+    model = Column(String(50))
+    latency_ms = Column(Integer)
+    is_favorite = Column(Boolean, default=False)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint("industry != ''", name="ck_scripts_industry"),
+    )
+
+
+class VideoJob(Base):
+    __tablename__ = "video_jobs"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    workspace_id = Column(UUID(as_uuid=False), nullable=True)
+    batch_id = Column(UUID(as_uuid=False), ForeignKey("batch_jobs.id"), nullable=True)
+
+    status = Column(String(20), nullable=False, default="pending")
+    priority = Column(Integer, default=5)
+
+    script_config = Column(JSONB, nullable=False, default=dict)
+    tts_config = Column(JSONB, nullable=False, default=dict)
+    avatar_config = Column(JSONB, nullable=False, default=dict)
+    template_config = Column(JSONB, nullable=False, default=dict)
+
+    script_result = Column(JSONB)
+    audio_url = Column(Text)
+    avatar_video_url = Column(Text)
+    subtitle_url = Column(Text)
+    final_video_url = Column(Text)
+    cover_image_url = Column(Text)
+
+    progress = Column(Float, default=0.0)
+    cost_total = Column(Float, default=0.0)
+    latency_ms = Column(Integer)
+    error_message = Column(Text)
+    retry_count = Column(Integer, default=0)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+    completed_at = Column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(
+            """status IN (
+                'pending','queued','script_generating','tts_synthesizing',
+                'avatar_rendering','subtitle_generating','video_composing',
+                'completed','failed','cancelled','retrying'
+            )""",
+            name="ck_video_jobs_status",
+        ),
+    )
+
+
+class BatchJob(Base):
+    __tablename__ = "batch_jobs"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    name = Column(String(200), nullable=False)
+    status = Column(String(20), nullable=False, default="pending")
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    workspace_id = Column(UUID(as_uuid=False), nullable=True)
+
+    source_file = Column(Text, nullable=False)
+    source_data = Column(JSONB, nullable=False, default=dict)
+    field_mapping = Column(JSONB, nullable=False, default=dict)
+    default_config = Column(JSONB, nullable=False, default=dict)
+
+    total_jobs = Column(Integer, nullable=False, default=0)
+    completed_jobs = Column(Integer, default=0)
+    failed_jobs = Column(Integer, default=0)
+    processing_jobs = Column(Integer, default=0)
+    total_cost = Column(Float, default=0.0)
+
+    started_at = Column(DateTime(timezone=True))
+    completed_at = Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    # Relationships
+    video_jobs = relationship("VideoJob", backref="batch", lazy="dynamic")
+
+
+class Asset(Base):
+    __tablename__ = "assets"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    workspace_id = Column(UUID(as_uuid=False), nullable=True)
+
+    name = Column(String(255), nullable=False)
+    type = Column(String(20), nullable=False)
+    category = Column(String(30), nullable=False)
+    mime_type = Column(String(100))
+    size_bytes = Column(BigInteger)
+    storage_provider = Column(String(20))
+    bucket = Column(Text)
+    object_key = Column(Text)
+    url = Column(Text, nullable=False)
+    thumbnail_url = Column(Text)
+    width = Column(Integer)
+    height = Column(Integer)
+    duration = Column(Float)
+    usage_count = Column(Integer, default=0)
+    last_used_at = Column(DateTime(timezone=True))
+    tags = Column(JSONB, default=list)
+    metadata_ = Column("metadata", JSONB, default=dict)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "type IN ('image','video','audio')",
+            name="ck_assets_type",
+        ),
+        CheckConstraint(
+            "category IN ('avatar','background','product','bgm','sticker','cover')",
+            name="ck_assets_category",
+        ),
+    )

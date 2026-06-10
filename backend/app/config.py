@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-to-a-random-string"
 
     # --- Database ---
-    DATABASE_URL: str = "postgresql://user:pass@localhost:5432/ai_video"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:1qaz2wsx@localhost:5432/ai_video"
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
 
