@@ -1266,7 +1266,7 @@ function Step4Template({
                   value={state.selectedColor}
                   onChange={(e) => update({ selectedColor: e.target.value })}
                   className="w-32 h-9 text-sm"
-                  placeholder="#1a1a2e"
+                  placeholder="#3D3A5C"
                 />
                 <div
                   className="w-9 h-9 rounded-lg border border-neutral-200"

@@ -91,8 +91,8 @@ export const backgroundOptions: BackgroundOption[] = [
 ]
 
 export const presetColors = [
-  '#1a1a2e', '#16213e', '#1a3a5c', '#2a5a8a',
-  '#3a7bd5', '#7c3aed', '#ec4899', '#10b981',
+  '#3D3A5C', '#5B5590', '#7B74A8', '#9B8EC4',
+  '#7CB8F5', '#9B8EC4', '#F0A0B0', '#10b981',
   '#f59e0b', '#ef4444', '#06b6d4', '#f1f5f9',
 ]
 
@@ -160,7 +160,7 @@ export const initialWizardState: WizardState = {
   selectedTemplateId: null,
   backgroundTab: 'image',
   selectedBackgroundId: 1,
-  selectedColor: '#1a1a2e',
+  selectedColor: '#3D3A5C',
   selectedBgmId: 1,
   stickersEnabled: [],
 

@@ -35,15 +35,15 @@ export default function Navbar() {
       <nav
         className={`fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300 ${
           scrolled
-            ? 'bg-white/80 backdrop-blur-xl border-b border-neutral-200 shadow-xs'
-            : 'bg-transparent'
+            ? 'bg-white/85 backdrop-blur-xl border-b border-neutral-100 shadow-sm'
+            : 'bg-white/60 backdrop-blur-sm'
         }`}
       >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-accent-purple" />
-            <span className="text-xl sm:text-[28px] font-extrabold gradient-text tracking-tight">
+            <span className="text-xl font-bold gradient-text tracking-tight">
               AI口播
             </span>
           </Link>
@@ -54,10 +54,10 @@ export default function Navbar() {
               <button
                 key={item.href}
                 onClick={() => scrollToSection(item.href)}
-                className="text-sm font-medium text-neutral-700 hover:text-primary-500 transition-colors duration-200 relative group"
+                className="text-sm font-medium text-neutral-700 hover:text-primary transition-colors duration-200 relative group"
               >
                 {item.label}
-                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary-500 transition-all duration-200 group-hover:w-full" />
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-200 group-hover:w-full rounded-full" />
               </button>
             ))}
           </div>
@@ -66,7 +66,7 @@ export default function Navbar() {
           <div className="hidden lg:block">
             <Link
               to="/dashboard"
-              className="inline-flex items-center h-10 px-5 text-sm font-medium text-white rounded-lg bg-gradient-brand hover:brightness-110 transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex items-center h-10 px-5 text-sm font-medium text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm hover:shadow-md"
             >
               免费试用
             </Link>
@@ -90,7 +90,7 @@ export default function Navbar() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/30 z-50 lg:hidden"
+              className="fixed inset-0 bg-black/20 z-50 lg:hidden"
               onClick={() => setMobileOpen(false)}
             />
             <motion.div
@@ -102,7 +102,7 @@ export default function Navbar() {
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-8">
-                  <span className="text-xl font-extrabold gradient-text">AI口播</span>
+                  <span className="text-xl font-bold gradient-text">AI口播</span>
                   <button
                     onClick={() => setMobileOpen(false)}
                     className="p-2 rounded-lg text-neutral-700 hover:bg-neutral-100"
@@ -115,7 +115,7 @@ export default function Navbar() {
                     <button
                       key={item.href}
                       onClick={() => scrollToSection(item.href)}
-                      className="text-left px-4 py-3 rounded-lg text-neutral-700 hover:bg-neutral-100 hover:text-primary-500 transition-colors font-medium"
+                      className="text-left px-4 py-3 rounded-lg text-neutral-700 hover:bg-neutral-100 hover:text-primary transition-colors font-medium"
                     >
                       {item.label}
                     </button>
@@ -123,7 +123,7 @@ export default function Navbar() {
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileOpen(false)}
-                    className="mt-4 inline-flex items-center justify-center h-12 px-5 text-base font-medium text-white rounded-xl bg-gradient-brand"
+                    className="mt-4 inline-flex items-center justify-center h-12 px-5 text-base font-medium text-white rounded-xl bg-gradient-brand shadow-sm"
                   >
                     免费试用
                   </Link>

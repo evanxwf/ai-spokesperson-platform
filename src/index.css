@@ -4,98 +4,103 @@
 
 @layer base {
   :root {
-    /* shadcn/ui variables */
+    /* shadcn/ui variables — SaaS light theme */
     --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --foreground: 220 20% 18%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 220 20% 18%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 217 63% 53%;
+    --popover-foreground: 220 20% 18%;
+    --primary: 252 35% 58%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --secondary: 252 30% 96%;
+    --secondary-foreground: 252 20% 25%;
+    --muted: 252 20% 96%;
+    --muted-foreground: 220 10% 50%;
+    --accent: 252 20% 95%;
+    --accent-foreground: 252 20% 25%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 63% 53%;
-    --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 252 15% 90%;
+    --input: 252 15% 90%;
+    --ring: 252 35% 58%;
+    --radius: 0.75rem;
+    --sidebar-background: 252 30% 98%;
+    --sidebar-foreground: 252 15% 25%;
+    --sidebar-primary: 252 35% 58%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 252 20% 94%;
+    --sidebar-accent-foreground: 252 15% 25%;
+    --sidebar-border: 252 15% 90%;
+    --sidebar-ring: 252 35% 58%;
 
-    /* Design Tokens */
-    --primary-900: #1a1a2e;
-    --primary-800: #16213e;
-    --primary-700: #1a3a5c;
-    --primary-600: #2a5a8a;
-    --primary-500: #3a7bd5;
-    --primary-400: #6a9de5;
-    --primary-300: #a0c4f7;
-    --primary-100: #e8f1fc;
+    /* ── Brand Palette: Lavender + Sky Blue ── */
+    --primary-900: #3D3A5C;
+    --primary-800: #5B5590;
+    --primary-700: #7B74A8;
+    --primary-600: #9B8EC4;
+    --primary-500: #7CB8F5;
+    --primary-400: #A0CFF8;
+    --primary-300: #C4E2FB;
+    --primary-200: #E0F0FF;
+    --primary-100: #F0F5FF;
 
-    --accent-purple: #7c3aed;
-    --accent-pink: #ec4899;
-    --accent-cyan: #06b6d4;
-    --accent-orange: #f59e0b;
+    /* Accent colors — softer, warm */
+    --accent-purple: #9B8EC4;
+    --accent-pink: #F0A0B0;
+    --accent-cyan: #7CC8D8;
+    --accent-orange: #F5B060;
 
-    --neutral-900: #0f172a;
-    --neutral-700: #334155;
-    --neutral-500: #64748b;
-    --neutral-300: #cbd5e1;
-    --neutral-100: #f1f5f9;
-    --neutral-50: #f8fafc;
+    /* Neutral scale */
+    --neutral-900: #1E1E2E;
+    --neutral-700: #4A4A5E;
+    --neutral-500: #8E8E9E;
+    --neutral-300: #C8C8D4;
+    --neutral-100: #F0F0F5;
+    --neutral-50: #F8F8FB;
 
+    /* Semantic */
     --success: #10b981;
     --warning: #f59e0b;
     --error: #ef4444;
     --info: #3b82f6;
 
-    /* Gradient backgrounds */
-    --gradient-hero: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #1a3a5c 100%);
-    --gradient-brand: linear-gradient(135deg, #3a7bd5 0%, #7c3aed 50%, #ec4899 100%);
-    --gradient-card: linear-gradient(180deg, rgba(26,26,46,0.95) 0%, rgba(22,33,62,0.98) 100%);
-    --gradient-glow: radial-gradient(circle at 50% 0%, rgba(124,58,237,0.15) 0%, transparent 60%);
+    /* ── New gradients ── */
+    --gradient-hero: linear-gradient(165deg, #F5F0FF 0%, #EEF4FF 35%, #FFFFFF 100%);
+    --gradient-brand: linear-gradient(135deg, #9B8EC4 0%, #7CB8F5 55%, #A0D8E8 100%);
+    --gradient-brand-soft: linear-gradient(135deg, #B8AED8 0%, #A0CFF8 55%, #C0E4F0 100%);
+    --gradient-card: linear-gradient(180deg, #FFFFFF 0%, #F8F5FF 100%);
+    --gradient-section: linear-gradient(180deg, #F8F5FF 0%, #F0F5FF 50%, #FFFFFF 100%);
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --background: 252 15% 10%;
+    --foreground: 252 10% 92%;
+    --card: 252 15% 12%;
+    --card-foreground: 252 10% 92%;
+    --popover: 252 15% 12%;
+    --popover-foreground: 252 10% 92%;
+    --primary: 252 35% 65%;
+    --primary-foreground: 252 15% 10%;
+    --secondary: 252 15% 18%;
+    --secondary-foreground: 252 10% 92%;
+    --muted: 252 15% 18%;
+    --muted-foreground: 252 10% 60%;
+    --accent: 252 15% 18%;
+    --accent-foreground: 252 10% 92%;
+    --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --border: 252 15% 20%;
+    --input: 252 15% 20%;
+    --ring: 252 35% 65%;
+    --sidebar-background: 252 15% 10%;
+    --sidebar-foreground: 252 10% 92%;
+    --sidebar-primary: 252 35% 65%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 252 15% 18%;
+    --sidebar-accent-foreground: 252 10% 92%;
+    --sidebar-border: 252 15% 20%;
+    --sidebar-ring: 252 35% 65%;
   }
 }
 
@@ -126,14 +131,7 @@
 }
 
 @layer utilities {
-  /* Shimmer animation for AI elements */
-  .shimmer {
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
-  }
-
-  /* Gradient text utility */
+  /* Gradient text — uses new brand gradient */
   .gradient-text {
     background: var(--gradient-brand);
     -webkit-background-clip: text;
@@ -141,23 +139,19 @@
     background-clip: text;
   }
 
-  /* AI Magic button shimmer effect */
-  .btn-ai-magic {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .btn-ai-magic::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  /* Subtle shimmer — reduced intensity */
+  .shimmer {
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
     background-size: 200% 100%;
-    animation: shimmer 2s infinite;
-    pointer-events: none;
+    animation: shimmer 2.5s infinite;
   }
 
-  /* Scrollbar styling */
+  /* Soft glow — replaces the old purple radial glow */
+  .glow-soft {
+    background: radial-gradient(circle at 50% 0%, rgba(155,142,196,0.08) 0%, transparent 60%);
+  }
+
+  /* Scrollbar — softer neutral */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;

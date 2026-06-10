@@ -216,7 +216,7 @@ function StatCard({
             <div className="mt-3">
               <Progress
                 value={inView ? (progress.current / progress.total) * 100 : 0}
-                className="h-1.5 bg-[#e2e8f0] [&>div]:bg-gradient-to-r [&>div]:from-[#3a7bd5] [&>div]:via-[#7c3aed] [&>div]:to-[#ec4899]"
+                className="h-1.5 bg-[#e2e8f0] [&>div]:bg-gradient-to-r [&>div]:from-[#7CB8F5] [&>div]:via-[#9B8EC4] [&>div]:to-[#F0A0B0]"
               />
             </div>
           )}
@@ -246,7 +246,7 @@ function ProjectCard({ project, index }: { project: typeof recentProjectsDetaile
         onClick={() => navigate('/video-creation')}
       >
         {/* Thumbnail */}
-        <div className="relative h-32 bg-gradient-to-br from-[#1a1a2e] to-[#16213e] overflow-hidden">
+        <div className="relative h-32 bg-gradient-to-br from-[#3D3A5C] to-[#5B5590] overflow-hidden">
           <div className="absolute inset-0 opacity-30 bg-[url('/template-ecommerce.jpg')] bg-cover bg-center" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           <div className="absolute top-3 left-3">
@@ -256,7 +256,7 @@ function ProjectCard({ project, index }: { project: typeof recentProjectsDetaile
 
         {/* Content */}
         <CardContent className="p-5">
-          <h5 className="text-lg font-semibold text-[#0f172a] mb-1">{project.title}</h5>
+          <h5 className="text-lg font-semibold text-[#1E1E2E] mb-1">{project.title}</h5>
           <p className="text-xs text-[#64748b] mb-3">{project.meta}</p>
 
           {/* Progress */}
@@ -268,7 +268,7 @@ function ProjectCard({ project, index }: { project: typeof recentProjectsDetaile
           </div>
           <div className="w-full h-1 bg-[#e2e8f0] rounded-full overflow-hidden mb-4">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#3a7bd5] via-[#7c3aed] to-[#ec4899]"
+              className="h-full rounded-full bg-gradient-to-r from-[#7CB8F5] via-[#9B8EC4] to-[#F0A0B0]"
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 1, delay: 0.5 }}
@@ -282,13 +282,13 @@ function ProjectCard({ project, index }: { project: typeof recentProjectsDetaile
                 <div
                   key={i}
                   className="w-7 h-7 rounded-full bg-gradient-brand flex items-center justify-center text-white text-xs font-medium border-2 border-white"
-                  style={{ background: 'linear-gradient(135deg, #3a7bd5, #7c3aed)' }}
+                  style={{ background: 'linear-gradient(135deg, #7CB8F5, #9B8EC4)' }}
                 >
                   {name}
                 </div>
               ))}
             </div>
-            <span className="text-sm text-[#3a7bd5] font-medium hover:underline">编辑</span>
+            <span className="text-sm text-[#7CB8F5] font-medium hover:underline">编辑</span>
           </div>
         </CardContent>
       </Card>
@@ -317,17 +317,17 @@ export default function Dashboard() {
       label: statsData.monthlyVideos.label,
       subtext: statsData.monthlyVideos.subtext,
       trend: statsData.monthlyVideos.trend,
-      icon: <Video className="w-6 h-6 text-[#3a7bd5]" />,
-      iconBg: 'bg-[#e8f1fc]',
+      icon: <Video className="w-6 h-6 text-[#7CB8F5]" />,
+      iconBg: 'bg-[#F0F5FF]',
       valueColor: 'gradient-text',
     },
     {
       value: statsData.remainingQuota.value,
       label: statsData.remainingQuota.label,
       subtext: statsData.remainingQuota.subtext,
-      icon: <CreditCard className="w-6 h-6 text-[#7c3aed]" />,
-      iconBg: 'bg-[#7c3aed]/10',
-      valueColor: '#7c3aed',
+      icon: <CreditCard className="w-6 h-6 text-[#9B8EC4]" />,
+      iconBg: 'bg-[#9B8EC4]/10',
+      valueColor: '#9B8EC4',
       progress: { current: 47, total: 100 },
     },
     {
@@ -366,7 +366,7 @@ export default function Dashboard() {
       >
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h2 className="text-[40px] font-bold text-[#0f172a] leading-tight">
+            <h2 className="text-[40px] font-bold text-[#1E1E2E] leading-tight">
               {greeting}，{currentUser.name}
             </h2>
             <p className="text-base text-[#64748b] mt-1">
@@ -385,7 +385,7 @@ export default function Dashboard() {
             </Button>
             <Button
               variant="outline"
-              className="h-10 px-5 border-[#3a7bd5] text-[#3a7bd5] hover:bg-[#e8f1fc] rounded-lg"
+              className="h-10 px-5 border-[#7CB8F5] text-[#7CB8F5] hover:bg-[#F0F5FF] rounded-lg"
               onClick={() => navigate('/batch-jobs')}
             >
               <Upload className="w-4 h-4 mr-1.5" />
@@ -428,8 +428,8 @@ export default function Dashboard() {
       >
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: '新建脚本', icon: FileText, to: '/script-studio', color: 'from-[#3a7bd5] to-[#5a9be5]' },
-            { label: '批量生成', icon: Layers, to: '/batch-jobs', color: 'from-[#7c3aed] to-[#9c5afd]' },
+            { label: '新建脚本', icon: FileText, to: '/script-studio', color: 'from-[#7CB8F5] to-[#A0CFF8]' },
+            { label: '批量生成', icon: Layers, to: '/batch-jobs', color: 'from-[#9B8EC4] to-[#B8AED8]' },
             { label: '上传素材', icon: Image, to: '/assets', color: 'from-[#06b6d4] to-[#26d6f4]' },
             { label: '查看模板', icon: LayoutTemplate, to: '/video-creation', color: 'from-[#f59e0b] to-[#fbbf4b]' },
           ].map((action, i) => (
@@ -445,7 +445,7 @@ export default function Dashboard() {
               <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${action.color} flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform`}>
                 <action.icon className="w-5 h-5 text-white" />
               </div>
-              <span className="text-sm font-semibold text-[#0f172a]">{action.label}</span>
+              <span className="text-sm font-semibold text-[#1E1E2E]">{action.label}</span>
             </motion.button>
           ))}
         </div>
@@ -462,10 +462,10 @@ export default function Dashboard() {
       >
         {/* Section Header */}
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-[28px] font-semibold text-[#0f172a]">最近项目</h3>
+          <h3 className="text-[28px] font-semibold text-[#1E1E2E]">最近项目</h3>
           <button
             onClick={() => navigate('/video-creation')}
-            className="text-sm text-[#3a7bd5] hover:underline flex items-center gap-1"
+            className="text-sm text-[#7CB8F5] hover:underline flex items-center gap-1"
           >
             查看全部
             <ChevronRight className="w-4 h-4" />
@@ -500,10 +500,10 @@ export default function Dashboard() {
             <CardContent className="p-0">
               {/* Section Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-[#f1f5f9]">
-                <h3 className="text-[22px] font-semibold text-[#0f172a]">最近任务</h3>
+                <h3 className="text-[22px] font-semibold text-[#1E1E2E]">最近任务</h3>
                 <button
                   onClick={() => navigate('/batch-jobs')}
-                  className="text-sm text-[#3a7bd5] hover:underline flex items-center gap-1"
+                  className="text-sm text-[#7CB8F5] hover:underline flex items-center gap-1"
                 >
                   全部任务
                   <ChevronRight className="w-4 h-4" />
@@ -530,7 +530,7 @@ export default function Dashboard() {
                       transition={{ delay: 0.5 + i * 0.06, duration: 0.4 }}
                       className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition-colors"
                     >
-                      <TableCell className="text-sm text-[#0f172a] font-medium">{task.name}</TableCell>
+                      <TableCell className="text-sm text-[#1E1E2E] font-medium">{task.name}</TableCell>
                       <TableCell className="text-sm text-[#64748b]">{task.type}</TableCell>
                       <TableCell>
                         <TaskStatusBadge status={task.status} />
@@ -541,7 +541,7 @@ export default function Dashboard() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-[#3a7bd5] hover:bg-[#e8f1fc]"
+                            className="h-7 text-[#7CB8F5] hover:bg-[#F0F5FF]"
                             onClick={() => handleTaskAction(task.id, 'download')}
                           >
                             <Download className="w-3.5 h-3.5 mr-1" />
@@ -600,12 +600,12 @@ export default function Dashboard() {
               {/* Tips */}
               <div className="flex items-center gap-2 mb-4">
                 <Lightbulb className="w-5 h-5 text-[#f59e0b]" />
-                <h5 className="text-lg font-semibold text-[#0f172a]">使用技巧</h5>
+                <h5 className="text-lg font-semibold text-[#1E1E2E]">使用技巧</h5>
               </div>
               <ul className="space-y-3 mb-6">
                 {quickTips.map((tip, i) => (
                   <li key={i} className="flex gap-2.5 text-sm text-[#334155]">
-                    <span className="w-5 h-5 rounded-full bg-[#3a7bd5]/10 text-[#3a7bd5] text-xs font-semibold flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-[#7CB8F5]/10 text-[#7CB8F5] text-xs font-semibold flex items-center justify-center flex-shrink-0 mt-0.5">
                       {i + 1}
                     </span>
                     {tip}
@@ -618,14 +618,14 @@ export default function Dashboard() {
 
               {/* Announcement */}
               <div className="bg-[#f8fafc] rounded-lg p-4">
-                <Badge className="bg-[#7c3aed]/15 text-[#7c3aed] hover:bg-[#7c3aed]/15 mb-2">
+                <Badge className="bg-[#9B8EC4]/15 text-[#9B8EC4] hover:bg-[#9B8EC4]/15 mb-2">
                   <Sparkles className="w-3 h-3 mr-1" />
                   新功能
                 </Badge>
                 <p className="text-sm text-[#334155] mb-2">
                   照片数字人功能即将上线，敬请期待
                 </p>
-                <button className="text-sm text-[#3a7bd5] hover:underline flex items-center gap-1">
+                <button className="text-sm text-[#7CB8F5] hover:underline flex items-center gap-1">
                   了解更多
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -648,11 +648,11 @@ export default function Dashboard() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h3 className="text-[22px] font-semibold text-[#0f172a]">生成趋势</h3>
+                <h3 className="text-[22px] font-semibold text-[#1E1E2E]">生成趋势</h3>
                 <p className="text-sm text-[#64748b] mt-0.5">过去7天视频生成量</p>
               </div>
               <div className="flex items-center gap-2 text-sm text-[#64748b]">
-                <span className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#3a7bd5] to-[#7c3aed] inline-block" />
+                <span className="w-3 h-3 rounded-sm bg-gradient-to-r from-[#7CB8F5] to-[#9B8EC4] inline-block" />
                 视频生成数
               </div>
             </div>
@@ -674,7 +674,7 @@ export default function Dashboard() {
                     allowDecimals={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(58,123,213,0.05)' }}
+                    cursor={{ fill: 'rgba(124,184,245,0.05)' }}
                     contentStyle={{
                       borderRadius: 10,
                       border: '1px solid #e2e8f0',
@@ -691,8 +691,8 @@ export default function Dashboard() {
                   />
                   <defs>
                     <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#3a7bd5" />
-                      <stop offset="100%" stopColor="#7c3aed" />
+                      <stop offset="0%" stopColor="#7CB8F5" />
+                      <stop offset="100%" stopColor="#9B8EC4" />
                     </linearGradient>
                   </defs>
                 </BarChart>
@@ -738,7 +738,7 @@ export default function Dashboard() {
                     <span className="text-xs text-[#94a3b8]">{upgradeData.progress.label}</span>
                     <div className="flex-1 max-w-[200px] h-1.5 bg-white/10 rounded-full overflow-hidden">
                       <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-[#3a7bd5] via-[#7c3aed] to-[#ec4899]"
+                        className="h-full rounded-full bg-gradient-to-r from-[#7CB8F5] via-[#9B8EC4] to-[#F0A0B0]"
                         initial={{ width: 0 }}
                         animate={{ width: `${(upgradeData.progress.used / upgradeData.progress.total) * 100}%` }}
                         transition={{ duration: 1, delay: 0.8 }}

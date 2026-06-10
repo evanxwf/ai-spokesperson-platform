@@ -72,8 +72,8 @@ function SectionReveal({ children, className = '' }: { children: React.ReactNode
 // ============ Hero Section ============
 function HeroSection() {
   return (
-    <section className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-hero bg-[url('/hero-avatar-showcase.png')] bg-cover bg-center bg-no-repeat bg-blend-overlay">
-      <div className="absolute inset-0 bg-gradient-hero opacity-95" />
+    <section className="relative min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-hero">
+      <div className="absolute inset-0 glow-soft" />
       <div className="relative z-10 max-w-[900px] mx-auto px-4 sm:px-6 text-center pt-24 pb-16">
         {/* Tagline Badge */}
         <motion.div
@@ -81,7 +81,7 @@ function HeroSection() {
           initial="hidden"
           animate="visible"
           variants={fadeUp}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-purple/15 border border-accent-purple/30 mb-8"
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-purple/8 border border-accent-purple/20 mb-8"
         >
           <Sparkles className="w-3.5 h-3.5 text-accent-purple" />
           <span className="text-xs font-medium text-accent-purple tracking-wide">AI驱动 · 批量生成 · 一键出片</span>
@@ -93,7 +93,7 @@ function HeroSection() {
           initial="hidden"
           animate="visible"
           variants={fadeUp}
-          className="text-[40px] sm:text-[56px] lg:text-[72px] font-extrabold text-white leading-[1.1] tracking-tight"
+          className="text-[40px] sm:text-[56px] lg:text-[72px] font-bold text-neutral-900 leading-[1.15] tracking-tight"
         >
           <span className="block">不会拍视频？</span>
           <motion.span
@@ -113,7 +113,7 @@ function HeroSection() {
           initial="hidden"
           animate="visible"
           variants={fadeUp}
-          className="mt-6 text-base sm:text-xl text-neutral-300 max-w-[640px] mx-auto leading-relaxed"
+          className="mt-6 text-base sm:text-lg text-neutral-500 max-w-[640px] mx-auto leading-relaxed"
         >
           输入商品信息，AI自动生成口播脚本、配音、数字人视频和字幕。支持Excel批量导入，一次生成100条短视频。
         </motion.p>
@@ -128,11 +128,11 @@ function HeroSection() {
         >
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center h-12 sm:h-14 px-8 text-base sm:text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-110 transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] btn-ai-magic"
+            className="inline-flex items-center justify-center h-12 sm:h-14 px-8 text-base sm:text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
             免费开始制作
           </Link>
-          <button className="inline-flex items-center gap-2 h-12 sm:h-14 px-6 text-base font-medium text-neutral-300 hover:text-white hover:bg-white/10 rounded-xl transition-all duration-200">
+          <button className="inline-flex items-center gap-2 h-12 sm:h-14 px-6 text-base font-medium text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 rounded-xl transition-all duration-200">
             <PlayCircle className="w-5 h-5" />
             观看演示视频
           </button>
@@ -143,7 +143,7 @@ function HeroSection() {
           initial="hidden"
           animate="visible"
           variants={fadeUp}
-          className="mt-4 text-xs text-neutral-500"
+          className="mt-4 text-xs text-neutral-400"
         >
           无需信用卡 · 每天免费生成3条
         </motion.p>
@@ -322,15 +322,15 @@ function FeaturesSection() {
 // ============ Workflow Section ============
 function WorkflowSection() {
   return (
-    <section className="bg-gradient-hero py-24">
+    <section className="bg-gradient-section py-24">
       <SectionReveal className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Section Heading */}
         <motion.div variants={staggerChild} className="text-center mb-16">
-          <span className="text-xs font-semibold text-primary-400 uppercase tracking-[0.05em]">工作流程</span>
-          <h2 className="mt-3 text-[32px] sm:text-[40px] font-bold text-white leading-tight">
+          <span className="text-xs font-semibold text-primary-600 uppercase tracking-[0.05em]">工作流程</span>
+          <h2 className="mt-3 text-[32px] sm:text-[40px] font-bold text-neutral-900 leading-tight">
             5步完成视频制作
           </h2>
-          <p className="mt-3 text-base text-neutral-300">从输入到成片，全程自动化</p>
+          <p className="mt-3 text-base text-neutral-500">从输入到成片，全程自动化</p>
         </motion.div>
 
         {/* Steps */}
@@ -351,13 +351,13 @@ function WorkflowSection() {
                   damping: 20,
                   delay: 0.2 + index * 0.12,
                 }}
-                className="w-14 h-14 rounded-full bg-gradient-brand flex items-center justify-center text-white font-bold text-xl flex-shrink-0"
+                className="w-14 h-14 rounded-full bg-gradient-brand flex items-center justify-center text-white font-bold text-xl flex-shrink-0 shadow-sm"
               >
                 {step.number}
               </motion.div>
               <div className="lg:mt-4">
-                <h3 className="text-lg font-semibold text-white">{step.title}</h3>
-                <p className="mt-1 text-sm text-neutral-300">{step.description}</p>
+                <h3 className="text-lg font-semibold text-neutral-900">{step.title}</h3>
+                <p className="mt-1 text-sm text-neutral-500">{step.description}</p>
               </div>
               {index < workflowSteps.length - 1 && (
                 <div className="hidden lg:block absolute right-0 top-1/2 -translate-y-1/2">
@@ -372,7 +372,7 @@ function WorkflowSection() {
         <motion.div variants={staggerChild} className="text-center mt-12">
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-110 transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] btn-ai-magic"
+            className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
             立即体验
           </Link>
@@ -491,7 +491,7 @@ function PricingSection() {
               transition={{ delay: index * 0.15 }}
               className={`relative rounded-2xl p-6 sm:p-8 ${
                 plan.popular
-                  ? 'bg-gradient-card border border-accent-purple/20 shadow-card-gradient scale-[1.02] md:scale-[1.03]'
+                  ? 'bg-white border-2 border-primary/30 shadow-card-gradient scale-[1.02] md:scale-[1.03]'
                   : 'bg-white border border-neutral-200 shadow-card'
               }`}
             >
@@ -502,14 +502,14 @@ function PricingSection() {
                 </span>
               )}
 
-              <h3 className={`text-xl font-semibold ${plan.popular ? 'text-white' : 'text-neutral-900'}`}>
+              <h3 className={`text-xl font-semibold ${plan.popular ? 'text-neutral-900' : 'text-neutral-900'}`}>
                 {plan.name}
               </h3>
               <div className="mt-4 flex items-baseline gap-1">
-                <span className={`text-[40px] sm:text-[56px] font-extrabold leading-none ${plan.popular ? 'text-white' : 'text-neutral-900'}`}>
+                <span className={`text-[40px] sm:text-[56px] font-bold leading-none ${plan.popular ? 'text-neutral-900' : 'text-neutral-900'}`}>
                   ¥{yearly ? plan.priceYearly : plan.priceMonthly}
                 </span>
-                <span className={`text-sm ${plan.popular ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                <span className={`text-sm ${plan.popular ? 'text-neutral-500' : 'text-neutral-500'}`}>
                   {plan.period}
                 </span>
               </div>
@@ -517,8 +517,8 @@ function PricingSection() {
               <ul className="mt-6 space-y-3">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
-                    <Check className={`w-5 h-5 flex-shrink-0 ${plan.popular ? 'text-accent-cyan' : 'text-success'}`} />
-                    <span className={`text-sm ${plan.popular ? 'text-white/90' : 'text-neutral-700'}`}>
+                    <Check className={`w-5 h-5 flex-shrink-0 ${plan.popular ? 'text-primary' : 'text-success'}`} />
+                    <span className={`text-sm ${plan.popular ? 'text-neutral-700' : 'text-neutral-700'}`}>
                       {feature}
                     </span>
                   </li>
@@ -528,8 +528,8 @@ function PricingSection() {
               <button
                 className={`mt-8 w-full h-12 rounded-xl text-base font-medium transition-all duration-200 ${
                   plan.popular
-                    ? 'bg-gradient-brand text-white hover:brightness-110 hover:scale-[1.02] active:scale-[0.98] btn-ai-magic'
-                    : 'border-2 border-primary-500 text-primary-500 hover:bg-primary-50 active:scale-[0.98]'
+                    ? 'bg-gradient-brand text-white hover:brightness-105 hover:scale-[1.02] active:scale-[0.98] shadow-md'
+                    : 'border-2 border-primary text-primary hover:bg-primary-50 active:scale-[0.98]'
                 }`}
               >
                 {plan.cta}
@@ -601,14 +601,14 @@ function FAQSection() {
 // ============ CTA Section ============
 function CTASection() {
   return (
-    <section className="bg-gradient-hero py-24">
+    <section className="bg-gradient-section py-24">
       <div className="max-w-[800px] mx-auto px-4 sm:px-6 text-center">
         <motion.h2
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="text-[32px] sm:text-[48px] font-bold text-white leading-tight"
+          className="text-[32px] sm:text-[48px] font-bold text-neutral-900 leading-tight"
         >
           开始你的AI视频之旅
         </motion.h2>
@@ -617,7 +617,7 @@ function CTASection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.15 }}
-          className="mt-4 text-lg text-neutral-300"
+          className="mt-4 text-lg text-neutral-500"
         >
           免费体验，每天3条视频额度，无需信用卡
         </motion.p>
@@ -630,7 +630,7 @@ function CTASection() {
         >
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-110 transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] btn-ai-magic"
+            className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
             免费注册，立即制作
           </Link>
@@ -640,7 +640,7 @@ function CTASection() {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.4 }}
-          className="mt-4 text-xs text-neutral-500"
+          className="mt-4 text-xs text-neutral-400"
         >
           支持抖音、小红书、视频号等全平台发布
         </motion.p>

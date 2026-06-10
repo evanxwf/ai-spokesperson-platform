@@ -26,22 +26,22 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`relative flex flex-col bg-primary-900 h-screen transition-all duration-300 ${
+      className={`relative flex flex-col bg-white border-r border-neutral-100 h-screen transition-all duration-300 ${
         collapsed ? 'w-16' : 'w-64'
       }`}
     >
       {/* Logo */}
-      <div className={`flex items-center h-16 px-4 border-b border-white/[0.08] ${collapsed ? 'justify-center' : 'justify-between'}`}>
+      <div className={`flex items-center h-16 px-4 border-b border-neutral-100 ${collapsed ? 'justify-center' : 'justify-between'}`}>
         {!collapsed && (
           <NavLink to="/" className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-accent-purple" />
-            <span className="text-lg font-extrabold text-white">AI口播</span>
+            <span className="text-lg font-bold gradient-text">AI口播</span>
           </NavLink>
         )}
         {collapsed && <Sparkles className="w-5 h-5 text-accent-purple" />}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className={`p-1 rounded-md text-neutral-500 hover:text-white hover:bg-white/10 transition-colors ${collapsed ? 'absolute -right-3 top-5 bg-primary-800 border border-white/10 rounded-full w-6 h-6 flex items-center justify-center' : ''}`}
+          className={`p-1 rounded-md text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 transition-colors ${collapsed ? 'absolute -right-3 top-5 bg-white border border-neutral-200 rounded-full w-6 h-6 flex items-center justify-center shadow-sm' : ''}`}
         >
           {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
@@ -54,16 +54,16 @@ export default function Sidebar() {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${
                 isActive
-                  ? 'bg-primary-700 text-primary-400 border-l-[3px] border-primary-500'
-                  : 'text-neutral-400 hover:bg-primary-800 hover:text-neutral-200 border-l-[3px] border-transparent'
+                  ? 'bg-primary-100 text-primary-600 border-l-[3px] border-primary font-medium'
+                  : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-700 border-l-[3px] border-transparent'
               } ${collapsed ? 'justify-center' : ''}`
             }
           >
             <item.icon className={`w-5 h-5 flex-shrink-0`} />
             {!collapsed && (
-              <span className="text-sm font-medium">{item.label}</span>
+              <span className="text-sm">{item.label}</span>
             )}
           </NavLink>
         ))}
@@ -74,7 +74,7 @@ export default function Sidebar() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-3 mx-3 mb-3 rounded-xl bg-gradient-brand"
+          className="p-3 mx-3 mb-3 rounded-xl bg-gradient-brand shadow-sm"
         >
           <div className="flex items-center gap-2 mb-2">
             <Crown className="w-4 h-4 text-white" />
@@ -88,15 +88,15 @@ export default function Sidebar() {
       )}
 
       {/* User Profile Mini */}
-      <div className={`p-3 border-t border-white/[0.08] ${collapsed ? 'flex justify-center' : ''}`}>
+      <div className={`p-3 border-t border-neutral-100 ${collapsed ? 'flex justify-center' : ''}`}>
         <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
           <div className="w-8 h-8 rounded-full bg-gradient-brand flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
             用
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="text-sm font-medium text-white truncate">用户</p>
-              <p className="text-xs text-neutral-500 truncate">免费版</p>
+              <p className="text-sm font-medium text-neutral-700 truncate">用户</p>
+              <p className="text-xs text-neutral-400 truncate">免费版</p>
             </div>
           )}
         </div>

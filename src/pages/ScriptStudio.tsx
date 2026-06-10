@@ -286,7 +286,7 @@ export default function ScriptStudio() {
                     className={cn(
                       'px-3 py-2 text-sm rounded-full border transition-all duration-200 font-medium',
                       selectedIndustry === industry
-                        ? 'bg-[#e8f1fc] text-[#2a5a8a] border-[#3a7bd5] font-semibold'
+                        ? 'bg-[#F0F5FF] text-[#9B8EC4] border-[#7CB8F5] font-semibold'
                         : 'bg-[#f1f5f9] text-[#334155] border-[#e2e8f0] hover:border-[#cbd5e1]'
                     )}
                   >
@@ -318,7 +318,7 @@ export default function ScriptStudio() {
                       className={cn(
                         'w-full flex items-center gap-3 px-4 py-3 rounded-[10px] border text-left transition-all duration-200',
                         isSelected
-                          ? 'border-[#3a7bd5] bg-[#e8f1fc]/50 border-l-[3px]'
+                          ? 'border-[#7CB8F5] bg-[#F0F5FF]/50 border-l-[3px]'
                           : 'border-[#e2e8f0] bg-[#f8fafc] hover:border-[#cbd5e1]'
                       )}
                       style={
@@ -334,7 +334,7 @@ export default function ScriptStudio() {
                       <div>
                         <div
                           className="text-sm font-semibold"
-                          style={{ color: isSelected ? style.color : '#0f172a' }}
+                          style={{ color: isSelected ? style.color : '#1E1E2E' }}
                         >
                           {style.name}
                         </div>
@@ -358,7 +358,7 @@ export default function ScriptStudio() {
                   rows={6}
                   maxLength={500}
                   placeholder="请描述你的商品或门店，例如：&#10;&#10;店名：老王火锅&#10;特色：秘制牛油锅底，招牌毛肚&#10;活动：双人套餐原价198，现仅需128&#10;地址：朝阳区三里屯XX号"
-                  className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-[10px] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 resize-vertical focus:outline-none focus:border-[#3a7bd5] focus:ring-[3px] focus:ring-[rgba(58,123,213,0.15)] transition-all"
+                  className="w-full bg-[#f8fafc] border border-[#e2e8f0] rounded-[10px] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 resize-vertical focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all"
                 />
                 <div className="absolute bottom-2 right-3 text-xs text-neutral-400">
                   {productInfo.length}/500
@@ -370,7 +370,7 @@ export default function ScriptStudio() {
             <div className="mb-5">
               <button
                 onClick={() => setShowAdvanced(!showAdvanced)}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#3a7bd5] transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#7CB8F5] transition-colors"
               >
                 <ChevronDown
                   className={cn('w-4 h-4 transition-transform duration-300', showAdvanced && 'rotate-180')}
@@ -400,7 +400,7 @@ export default function ScriptStudio() {
                               className={cn(
                                 'flex-1 py-2 text-sm rounded-lg border font-medium transition-all',
                                 selectedDuration === d
-                                  ? 'border-[#3a7bd5] bg-[#e8f1fc] text-[#2a5a8a]'
+                                  ? 'border-[#7CB8F5] bg-[#F0F5FF] text-[#9B8EC4]'
                                   : 'border-[#e2e8f0] text-neutral-600 hover:border-[#cbd5e1]'
                               )}
                             >
@@ -421,7 +421,7 @@ export default function ScriptStudio() {
                           max={5}
                           value={versionCount}
                           onChange={(e) => setVersionCount(Number(e.target.value))}
-                          className="w-full h-2 bg-[#e2e8f0] rounded-full appearance-none cursor-pointer accent-[#3a7bd5]"
+                          className="w-full h-2 bg-[#e2e8f0] rounded-full appearance-none cursor-pointer accent-[#7CB8F5]"
                         />
                         <div className="flex justify-between text-xs text-neutral-400 mt-1">
                           <span>1</span>
@@ -440,7 +440,7 @@ export default function ScriptStudio() {
                         <select
                           value={selectedTone}
                           onChange={(e) => setSelectedTone(e.target.value)}
-                          className="w-full h-11 bg-white border border-[#e2e8f0] rounded-[10px] px-3 text-sm text-neutral-700 focus:outline-none focus:border-[#3a7bd5] focus:ring-[3px] focus:ring-[rgba(58,123,213,0.15)] transition-all"
+                          className="w-full h-11 bg-white border border-[#e2e8f0] rounded-[10px] px-3 text-sm text-neutral-700 focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all"
                         >
                           {toneOptions.map((t) => (
                             <option key={t.value} value={t.value}>
@@ -460,7 +460,7 @@ export default function ScriptStudio() {
                           value={keywords}
                           onChange={(e) => setKeywords(e.target.value)}
                           placeholder="输入希望包含的关键词，用逗号分隔"
-                          className="w-full h-11 bg-white border border-[#e2e8f0] rounded-[10px] px-4 text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#3a7bd5] focus:ring-[3px] focus:ring-[rgba(58,123,213,0.15)] transition-all"
+                          className="w-full h-11 bg-white border border-[#e2e8f0] rounded-[10px] px-4 text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all"
                         />
                       </div>
                     </div>
@@ -519,7 +519,7 @@ export default function ScriptStudio() {
                   className={cn(
                     'flex items-center gap-2 px-6 py-4 text-sm font-medium transition-all border-b-2',
                     activePreviewTab === tab.key
-                      ? 'text-[#3a7bd5] border-[#3a7bd5] font-semibold'
+                      ? 'text-[#7CB8F5] border-[#7CB8F5] font-semibold'
                       : 'text-neutral-500 border-transparent hover:text-neutral-700',
                     !hasGenerated && 'opacity-50 cursor-default'
                   )}
@@ -542,8 +542,8 @@ export default function ScriptStudio() {
                     exit={{ opacity: 0 }}
                     className="flex flex-col items-center justify-center py-24"
                   >
-                    <div className="w-48 h-48 rounded-2xl bg-gradient-to-br from-[#e8f1fc] to-[#f1f5f9] flex items-center justify-center mb-6">
-                      <Lightbulb className="w-16 h-16 text-[#a0c4f7]" />
+                    <div className="w-48 h-48 rounded-2xl bg-gradient-to-br from-[#F0F5FF] to-[#f1f5f9] flex items-center justify-center mb-6">
+                      <Lightbulb className="w-16 h-16 text-[#C4E2FB]" />
                     </div>
                     <h3 className="text-xl font-semibold text-neutral-500 mb-2">还没有生成脚本</h3>
                     <p className="text-sm text-neutral-400">在左侧填写信息，点击AI生成按钮</p>
@@ -560,7 +560,7 @@ export default function ScriptStudio() {
                     className="flex flex-col items-center justify-center py-24"
                   >
                     <div className="w-16 h-16 rounded-full bg-gradient-glow flex items-center justify-center mb-6 animate-pulse">
-                      <Loader2 className="w-8 h-8 text-[#3a7bd5] animate-spin" />
+                      <Loader2 className="w-8 h-8 text-[#7CB8F5] animate-spin" />
                     </div>
                     <p className="text-base text-neutral-600 font-medium mb-1">
                       AI正在生成脚本，请稍候…
@@ -587,7 +587,7 @@ export default function ScriptStudio() {
                           className={cn(
                             'flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all border',
                             activeVersion === idx
-                              ? 'border-[#3a7bd5] bg-[#e8f1fc] text-[#2a5a8a]'
+                              ? 'border-[#7CB8F5] bg-[#F0F5FF] text-[#9B8EC4]'
                               : 'border-[#e2e8f0] text-neutral-600 hover:border-[#cbd5e1] hover:bg-[#f8fafc]'
                           )}
                         >
@@ -595,7 +595,7 @@ export default function ScriptStudio() {
                             className="w-2.5 h-2.5 rounded-full"
                             style={{
                               backgroundColor:
-                                idx === 0 ? '#10b981' : idx === 1 ? '#3a7bd5' : '#f59e0b',
+                                idx === 0 ? '#10b981' : idx === 1 ? '#7CB8F5' : '#f59e0b',
                             }}
                           />
                           {script.version}
@@ -617,7 +617,7 @@ export default function ScriptStudio() {
                             >
                               {/* Top bar */}
                               <div className="flex items-center gap-3 mb-4">
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#e8f1fc] text-[#2a5a8a] text-xs font-semibold">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F0F5FF] text-[#9B8EC4] text-xs font-semibold">
                                   {script.style}
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
@@ -644,7 +644,7 @@ export default function ScriptStudio() {
                               <div className="flex items-center gap-3">
                                 <button
                                   onClick={() => handleCopy(script.content, `script-${script.id}`)}
-                                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-600 hover:text-[#3a7bd5] hover:bg-[#e8f1fc] rounded-lg transition-all border border-[#e2e8f0] hover:border-[#3a7bd5]"
+                                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-600 hover:text-[#7CB8F5] hover:bg-[#F0F5FF] rounded-lg transition-all border border-[#e2e8f0] hover:border-[#7CB8F5]"
                                 >
                                   {copiedId === `script-${script.id}` ? (
                                     <>
@@ -718,7 +718,7 @@ export default function ScriptStudio() {
                             className={cn(
                               'w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all',
                               title.selected
-                                ? 'border-[#3a7bd5] bg-[#e8f1fc]'
+                                ? 'border-[#7CB8F5] bg-[#F0F5FF]'
                                 : 'border-[#e2e8f0] hover:border-[#cbd5e1] hover:bg-[#f8fafc]'
                             )}
                           >
@@ -726,7 +726,7 @@ export default function ScriptStudio() {
                               className={cn(
                                 'w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                 title.selected
-                                  ? 'border-[#3a7bd5] bg-[#3a7bd5]'
+                                  ? 'border-[#7CB8F5] bg-[#7CB8F5]'
                                   : 'border-[#cbd5e1]'
                               )}
                             >
@@ -750,7 +750,7 @@ export default function ScriptStudio() {
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: idx * 0.1, ease: easeSpring }}
-                            className="w-[160px] h-[284px] rounded-xl bg-gradient-to-b from-[#1a1a2e] to-[#16213e] flex items-center justify-center p-4 relative overflow-hidden shadow-card-dark flex-shrink-0"
+                            className="w-[160px] h-[284px] rounded-xl bg-gradient-to-b from-[#3D3A5C] to-[#5B5590] flex items-center justify-center p-4 relative overflow-hidden shadow-card-dark flex-shrink-0"
                           >
                             <div className="absolute inset-0 bg-gradient-glow opacity-50" />
                             <p className="relative text-white text-lg font-bold text-center leading-snug whitespace-pre-line">
@@ -800,7 +800,7 @@ export default function ScriptStudio() {
                               initial={{ opacity: 0, scale: 0.9 }}
                               animate={{ opacity: 1, scale: 1 }}
                               transition={{ delay: gIdx * 0.1 + tIdx * 0.03 }}
-                              className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#f1f5f9] text-[#334155] text-sm font-medium hover:bg-[#e8f1fc] hover:text-[#2a5a8a] hover:border-[#3a7bd5] border border-transparent transition-all cursor-pointer"
+                              className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#f1f5f9] text-[#334155] text-sm font-medium hover:bg-[#F0F5FF] hover:text-[#9B8EC4] hover:border-[#7CB8F5] border border-transparent transition-all cursor-pointer"
                             >
                               <Hash className="w-3 h-3 mr-0.5 text-neutral-400" />
                               {tag.replace('#', '')}
@@ -811,7 +811,7 @@ export default function ScriptStudio() {
                     ))}
                     <button
                       onClick={handleCopyAllHashtags}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-600 hover:text-[#3a7bd5] hover:bg-[#e8f1fc] rounded-lg transition-all border border-[#e2e8f0] hover:border-[#3a7bd5]"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-600 hover:text-[#7CB8F5] hover:bg-[#F0F5FF] rounded-lg transition-all border border-[#e2e8f0] hover:border-[#7CB8F5]"
                     >
                       <Copy className="w-4 h-4" />
                       复制全部
@@ -845,10 +845,10 @@ export default function ScriptStudio() {
                   value={templateSearch}
                   onChange={(e) => setTemplateSearch(e.target.value)}
                   placeholder="搜索模板"
-                  className="h-10 pl-9 pr-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#3a7bd5] focus:ring-[3px] focus:ring-[rgba(58,123,213,0.15)] transition-all w-56"
+                  className="h-10 pl-9 pr-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all w-56"
                 />
               </div>
-              <button className="text-sm font-medium text-[#3a7bd5] hover:text-[#2a5a8a] transition-colors">
+              <button className="text-sm font-medium text-[#7CB8F5] hover:text-[#9B8EC4] transition-colors">
                 查看全部 →
               </button>
             </div>
@@ -884,7 +884,7 @@ export default function ScriptStudio() {
                   <p className="text-xs text-neutral-500 mb-3 line-clamp-2">{tmpl.description}</p>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-neutral-400">{tmpl.usageCount}次使用</span>
-                    <span className="text-xs font-medium text-[#3a7bd5] opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-xs font-medium text-[#7CB8F5] opacity-0 group-hover:opacity-100 transition-opacity">
                       使用模板 →
                     </span>
                   </div>

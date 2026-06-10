@@ -60,7 +60,7 @@ export const scriptStyles = [
     name: '获客型',
     subtitle: '吸引线索，引导咨询',
     icon: 'target',
-    color: '#3a7bd5',
+    color: '#7CB8F5',
   },
   {
     id: 'convert',
@@ -74,14 +74,14 @@ export const scriptStyles = [
     name: '知识型',
     subtitle: '分享干货，建立信任',
     icon: 'book-open',
-    color: '#7c3aed',
+    color: '#9B8EC4',
   },
   {
     id: 'franchise',
     name: '招商型',
     subtitle: '展示实力，招募加盟',
     icon: 'handshake',
-    color: '#ec4899',
+    color: '#F0A0B0',
   },
 ]
 
