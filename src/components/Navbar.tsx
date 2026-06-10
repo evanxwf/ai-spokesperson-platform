@@ -44,7 +44,7 @@ export default function Navbar() {
           <Link to="/" className="flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-accent-purple" />
             <span className="text-xl font-bold gradient-text tracking-tight">
-              AI口播
+              播小匠
             </span>
           </Link>
 
@@ -102,7 +102,7 @@ export default function Navbar() {
             >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-8">
-                  <span className="text-xl font-bold gradient-text">AI口播</span>
+                  <span className="text-xl font-bold gradient-text">播小匠</span>
                   <button
                     onClick={() => setMobileOpen(false)}
                     className="p-2 rounded-lg text-neutral-700 hover:bg-neutral-100"

@@ -35,7 +35,7 @@ export default function Sidebar() {
         {!collapsed && (
           <NavLink to="/" className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-accent-purple" />
-            <span className="text-lg font-bold gradient-text">AI口播</span>
+            <span className="text-lg font-bold gradient-text">播小匠</span>
           </NavLink>
         )}
         {collapsed && <Sparkles className="w-5 h-5 text-accent-purple" />}

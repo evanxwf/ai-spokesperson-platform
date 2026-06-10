@@ -32,10 +32,10 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-1">
             <Link to="/" className="flex items-center gap-2 mb-4">
               <Sparkles className="w-5 h-5 text-accent-purple" />
-              <span className="text-xl font-bold gradient-text">AI口播</span>
+              <span className="text-xl font-bold gradient-text">播小匠</span>
             </Link>
             <p className="text-sm text-neutral-500 leading-relaxed">
-              AI口播短视频批量生成平台，让每个人都能轻松制作专业口播视频。
+              播小匠 — AI口播短视频批量生成平台，让每个人都能轻松制作专业口播视频。
             </p>
           </div>
 
@@ -95,7 +95,7 @@ export default function Footer() {
         <div className="mt-12 pt-6 border-t border-neutral-200">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs text-neutral-400">
-              &copy; 2024 AI口播平台. All rights reserved.
+              &copy; 2024 播小匠. All rights reserved.
             </p>
             <div className="flex items-center gap-4">
               <a href="#" className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors">

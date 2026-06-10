@@ -157,7 +157,7 @@ export const testimonials = [
     id: 1,
     name: '张经理',
     role: '某餐饮连锁品牌运营',
-    quote: '以前一天最多做5条视频，现在用AI口播一天能出100条，效率提升太明显了！',
+    quote: '以前一天最多做5条视频，现在用播小匠一天能出100条，效率提升太明显了！',
     avatar: '/avatar-male-professional.jpg',
   },
   {
