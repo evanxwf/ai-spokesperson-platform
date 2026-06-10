@@ -1,0 +1,78 @@
+"""
+Application configuration management using pydantic-settings.
+All settings are loaded from environment variables or .env file.
+See TECH_SPEC Appendix B for the full environment variable reference.
+"""
+
+from typing import List, Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- App ---
+    APP_NAME: str = "AI Spokesperson Platform"
+    APP_VERSION: str = "0.1.0"
+    DEBUG: bool = True
+    SECRET_KEY: str = "change-me-to-a-random-string"
+
+    # --- Database ---
+    DATABASE_URL: str = "postgresql://user:pass@localhost:5432/ai_video"
+    DATABASE_POOL_SIZE: int = 20
+    DATABASE_MAX_OVERFLOW: int = 10
+
+    # --- Redis ---
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # --- Object Storage (MinIO) ---
+    MINIO_ENDPOINT: str = "localhost:9000"
+    MINIO_ACCESS_KEY: str = "minioadmin"
+    MINIO_SECRET_KEY: str = "minioadmin"
+    MINIO_BUCKET: str = "ai-video"
+    MINIO_SECURE: bool = False
+
+    # --- Object Storage (Aliyun OSS, production) ---
+    OSS_ENDPOINT: str = ""
+    OSS_ACCESS_KEY: str = ""
+    OSS_SECRET_KEY: str = ""
+    OSS_BUCKET: str = ""
+
+    # --- LLM ---
+    DEEPSEEK_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com/v1"
+    QWEN_API_KEY: str = ""
+    QWEN_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    OPENAI_API_KEY: str = ""
+
+    # --- TTS ---
+    VOLCANO_APP_ID: str = ""
+    VOLCANO_TOKEN: str = ""
+    VOLCANO_TTS_WS_URL: str = "wss://openspeech.bytedance.com/api/v1/tts/ws_binary"
+    ELEVENLABS_API_KEY: str = ""
+
+    # --- Digital Human / Avatar ---
+    HEYGEN_API_KEY: str = ""
+    DID_API_KEY: str = ""
+
+    # --- Celery ---
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+
+    # --- Video Processing ---
+    FFMPEG_PATH: str = "ffmpeg"
+    FFPROBE_PATH: str = "ffprobe"
+
+    # --- CORS ---
+    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
+
+    @property
+    def cors_origin_list(self) -> List[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+
+settings = Settings()

@@ -1,0 +1,37 @@
+# FastAPI and server
+fastapi[standard]==0.115.*
+uvicorn[standard]==0.34.*
+
+# Configuration
+pydantic-settings==2.7.*
+
+# Database
+sqlalchemy[asyncio]==2.0.*
+asyncpg==0.30.*
+psycopg2-binary==2.9.*
+alembic==1.14.*
+
+# Redis and task queue
+redis==5.2.*
+celery[redis]==5.4.*
+
+# HTTP client
+httpx==0.28.*
+
+# Retry and resilience
+tenacity==9.0.*
+
+# File upload
+python-multipart==0.0.*
+
+# Object storage
+minio==7.2.*
+
+# WebSocket
+websockets==14.*
+
+# Text processing (subtitle)
+jieba==0.42.*
+
+# Template rendering
+pyyaml==6.0.*
