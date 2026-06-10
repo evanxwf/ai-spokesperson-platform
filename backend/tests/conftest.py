@@ -16,7 +16,7 @@ os.environ["CORS_ORIGINS"] = "*"
 # Use a test-specific database — override before importing app modules
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+asyncpg://postgres:1qaz2wsx@localhost:5432/ai_video_test",
+    "postgresql+asyncpg://postgres:1qaz2wsx@localhost:5432/ai_video",
 )
 
 

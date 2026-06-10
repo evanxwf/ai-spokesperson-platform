@@ -13,10 +13,12 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declarative_base, relationship
@@ -71,7 +73,7 @@ class Script(Base):
     style = Column(String(20), nullable=False)
     product_info = Column(JSONB, nullable=False, default=dict)
     scripts = Column(JSONB, nullable=False, default=list)
-    titles = Column(JSONB, default=list)
+    titles = Column(JSONB, nullable=False, default=list)
     cover_text = Column(Text)
     hashtags = Column(JSONB, default=list)
     cost = Column(JSONB, default=dict)
@@ -84,6 +86,7 @@ class Script(Base):
 
     __table_args__ = (
         CheckConstraint("industry != ''", name="ck_scripts_industry"),
+        Index("ix_scripts_user_created", text("user_id"), text("created_at DESC")),
     )
 
 
@@ -129,6 +132,9 @@ class VideoJob(Base):
             )""",
             name="ck_video_jobs_status",
         ),
+        Index("ix_video_jobs_status", "status"),
+        Index("ix_video_jobs_batch", "batch_id"),
+        Index("ix_video_jobs_user_created", text("user_id"), text("created_at DESC")),
     )
 
 
@@ -159,6 +165,10 @@ class BatchJob(Base):
 
     # Relationships
     video_jobs = relationship("VideoJob", backref="batch", lazy="dynamic")
+
+    __table_args__ = (
+        Index("ix_batch_jobs_user_created", text("user_id"), text("created_at DESC")),
+    )
 
 
 class Asset(Base):
@@ -198,4 +208,6 @@ class Asset(Base):
             "category IN ('avatar','background','product','bgm','sticker','cover')",
             name="ck_assets_category",
         ),
+        Index("ix_assets_user_category", "user_id", "category"),
+        Index("ix_assets_type", "type"),
     )
