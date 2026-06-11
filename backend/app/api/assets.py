@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.core.storage import get_storage
-from app.models.asset import Asset, AssetCategory, AssetType
+from app.models.asset import Asset, AssetCategory, AssetListResponse, AssetType
 from app.models.db_models import Asset as AssetORM
 
 router = APIRouter(tags=["assets"])
@@ -76,7 +76,7 @@ async def upload_asset(
     return await _to_pydantic(db_asset, storage)
 
 
-@router.get("/assets", response_model=list[Asset])
+@router.get("/assets", response_model=AssetListResponse)
 async def list_assets(
     category: Optional[AssetCategory] = Query(None),
     type: Optional[AssetType] = Query(None),
@@ -100,7 +100,8 @@ async def list_assets(
     result = await db.execute(query)
     rows = result.scalars().all()
 
-    return await asyncio.gather(*[_to_pydantic(row, storage) for row in rows])
+    items = await asyncio.gather(*[_to_pydantic(row, storage) for row in rows])
+    return AssetListResponse(items=list(items), total=total)
 
 
 @router.get("/assets/{asset_id}", response_model=Asset)

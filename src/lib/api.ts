@@ -192,3 +192,106 @@ export async function retryBatchJob(batchId: string): Promise<void> {
         throw new Error(err.detail || `Retry failed: ${res.status}`);
     }
 }
+
+// ---- Asset types ----
+
+export type AssetCategory = 'avatar' | 'background' | 'product' | 'bgm' | 'sticker' | 'cover';
+export type AssetType = 'image' | 'video' | 'audio';
+
+export interface AssetItem {
+    id: string;
+    user_id: string;
+    name: string;
+    type: AssetType;
+    category: AssetCategory;
+    mime_type: string;
+    size_bytes: number;
+    url: string;
+    thumbnail_url: string;
+    width: number | null;
+    height: number | null;
+    duration: number | null;
+    usage_count: number;
+    last_used_at: string | null;
+    tags: string[];
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AssetListResult {
+    items: AssetItem[];
+    total: number;
+}
+
+// ---- Asset API functions ----
+
+export async function uploadAsset(file: File, category: AssetCategory, tags: string[] = []): Promise<AssetItem> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('category', category);
+    if (tags.length > 0) form.append('tags', tags.join(','));
+    const res = await fetch(`${API_BASE}/assets/upload`, {
+        method: 'POST',
+        body: form,
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Upload failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function listAssets(
+    page = 1,
+    limit = 20,
+    category?: AssetCategory,
+    type?: AssetType,
+): Promise<AssetListResult> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (category) params.set('category', category);
+    if (type) params.set('type', type);
+    const res = await fetch(`${API_BASE}/assets?${params}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getAsset(assetId: string): Promise<AssetItem> {
+    const res = await fetch(`${API_BASE}/assets/${assetId}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function deleteAsset(assetId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/assets/${assetId}`, { method: 'DELETE' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Delete failed: ${res.status}`);
+    }
+}
+
+/** Map backend AssetCategory enum to frontend Chinese display label */
+export const categoryLabelMap: Record<AssetCategory, string> = {
+    avatar: '头像',
+    background: '背景',
+    product: '商品图',
+    bgm: 'BGM',
+    sticker: '贴纸',
+    cover: '封面',
+};
+
+/** All asset categories for filter tabs */
+export const assetCategories: AssetCategory[] = ['avatar', 'background', 'product', 'bgm', 'sticker', 'cover'];
+
+/** Format bytes to human-readable size */
+export function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}

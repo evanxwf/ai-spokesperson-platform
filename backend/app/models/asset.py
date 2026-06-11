@@ -56,3 +56,8 @@ class Asset(BaseModel):
 
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+
+class AssetListResponse(BaseModel):
+    items: List[Asset]
+    total: int

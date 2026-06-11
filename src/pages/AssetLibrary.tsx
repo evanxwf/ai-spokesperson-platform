@@ -30,7 +30,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Progress } from '@/components/ui/progress'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -62,21 +61,26 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
 import {
-  assets as initialAssets,
-  categoryLabels,
-  categoryOrder,
-  storageUsed,
-  storageTotal,
-  storagePercent,
-} from '@/lib/assetData'
-import type {
-  Asset,
-  AssetCategory,
-  AssetType,
-  ViewMode,
-  SortOption,
-  UploadFile,
-} from '@/lib/assetData'
+  uploadAsset, listAssets, deleteAsset,
+  categoryLabelMap, assetCategories, formatFileSize,
+} from '@/lib/api'
+import type { AssetItem, AssetCategory, AssetType } from '@/lib/api'
+
+/* ─── local UI types (not from API) ─── */
+
+type ViewMode = 'grid' | 'list'
+type SortOption = '最新上传' | '最旧上传' | '名称A-Z' | '名称Z-A' | '文件大小'
+
+/* ─── badge color map per category ─── */
+
+const categoryStyles: Record<AssetCategory, { color: string; bg: string }> = {
+  avatar: { color: 'text-accent-purple', bg: 'bg-purple-50' },
+  background: { color: 'text-primary-600', bg: 'bg-primary-100' },
+  product: { color: 'text-accent-cyan', bg: 'bg-cyan-50' },
+  bgm: { color: 'text-accent-pink', bg: 'bg-pink-50' },
+  sticker: { color: 'text-accent-orange', bg: 'bg-orange-50' },
+  cover: { color: 'text-success', bg: 'bg-emerald-50' },
+}
 
 /* ─── helpers ─── */
 
@@ -107,19 +111,26 @@ const extFromName = (name: string) => {
   return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : 'FILE'
 }
 
-const sortAssets = (list: Asset[], sort: SortOption): Asset[] => {
+const formatDuration = (seconds: number | null): string | null => {
+  if (seconds == null) return null
+  const m = Math.floor(seconds / 60)
+  const s = Math.round(seconds % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+const sortAssets = (list: AssetItem[], sort: SortOption): AssetItem[] => {
   const sorted = [...list]
   switch (sort) {
     case '最新上传':
-      return sorted.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
+      return sorted.sort((a, b) => b.created_at.localeCompare(a.created_at))
     case '最旧上传':
-      return sorted.sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt))
+      return sorted.sort((a, b) => a.created_at.localeCompare(b.created_at))
     case '名称A-Z':
       return sorted.sort((a, b) => a.name.localeCompare(b.name))
     case '名称Z-A':
       return sorted.sort((a, b) => b.name.localeCompare(a.name))
     case '文件大小':
-      return sorted.sort((a, b) => b.sizeBytes - a.sizeBytes)
+      return sorted.sort((a, b) => b.size_bytes - a.size_bytes)
     default:
       return sorted
   }
@@ -158,17 +169,18 @@ function AssetCard({
   onPreview,
   onDelete,
 }: {
-  asset: Asset
+  asset: AssetItem
   isSelected: boolean
   selectMode: boolean
-  onToggleSelect: (id: number) => void
-  onPreview: (asset: Asset) => void
-  onDelete: (asset: Asset) => void
+  onToggleSelect: (id: string) => void
+  onPreview: (asset: AssetItem) => void
+  onDelete: (asset: AssetItem) => void
 }) {
   const [hovered, setHovered] = useState(false)
   const TypeIcon = typeIcon(asset.type)
-  const isBg = asset.category === '背景'
+  const isBg = asset.category === 'background'
   const aspectClass = isBg ? 'aspect-[9/16]' : asset.type === 'audio' ? 'aspect-square' : 'aspect-square'
+  const durationLabel = formatDuration(asset.duration)
 
   return (
     <motion.div
@@ -194,7 +206,7 @@ function AssetCard({
         ) : (
           <>
             <img
-              src={asset.thumbnail}
+              src={asset.thumbnail_url}
               alt={asset.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               loading="lazy"
@@ -208,9 +220,9 @@ function AssetCard({
             {/* Category badge */}
             <div className="absolute top-2 left-2">
               <Badge
-                className={`text-[10px] px-1.5 py-0.5 border-0 ${categoryLabels[asset.category].bg} ${categoryLabels[asset.category].color}`}
+                className={`text-[10px] px-1.5 py-0.5 border-0 ${categoryStyles[asset.category].bg} ${categoryStyles[asset.category].color}`}
               >
-                {asset.category}
+                {categoryLabelMap[asset.category]}
               </Badge>
             </div>
             {/* Checkbox */}
@@ -248,15 +260,15 @@ function AssetCard({
               </div>
             )}
             {/* Duration badge */}
-            {asset.duration && (
+            {durationLabel && (
               <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-mono">
-                {asset.duration}
+                {durationLabel}
               </div>
             )}
             {/* Filename + size overlay */}
             <div className="absolute bottom-0 inset-x-0 px-2.5 pb-2 pt-6">
               <p className="text-white text-xs font-medium truncate">{asset.name}</p>
-              <p className="text-neutral-300 text-[10px]">{asset.size}</p>
+              <p className="text-neutral-300 text-[10px]">{formatFileSize(asset.size_bytes)}</p>
             </div>
           </>
         )}
@@ -318,9 +330,9 @@ function AssetCard({
       <div className="px-3 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           <TypeIcon className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
-          <span className="text-xs text-neutral-500 truncate">{asset.uploadedAt}</span>
+          <span className="text-xs text-neutral-500 truncate">{asset.created_at}</span>
         </div>
-        <span className="text-[10px] text-neutral-400">{asset.usageCount} 次使用</span>
+        <span className="text-[10px] text-neutral-400">{asset.usage_count} 次使用</span>
       </div>
     </motion.div>
   )
@@ -337,12 +349,12 @@ function AssetListRow({
   onPreview,
   onDelete,
 }: {
-  asset: Asset
+  asset: AssetItem
   isSelected: boolean
   selectMode: boolean
-  onToggleSelect: (id: number) => void
-  onPreview: (asset: Asset) => void
-  onDelete: (asset: Asset) => void
+  onToggleSelect: (id: string) => void
+  onPreview: (asset: AssetItem) => void
+  onDelete: (asset: AssetItem) => void
 }) {
   const TypeIcon = typeIcon(asset.type)
 
@@ -371,7 +383,7 @@ function AssetListRow({
             <Waves className="w-5 h-5 text-primary-400" />
           ) : (
             <img
-              src={asset.thumbnail}
+              src={asset.thumbnail_url}
               alt={asset.name}
               className="w-full h-full object-cover"
               loading="lazy"
@@ -387,14 +399,14 @@ function AssetListRow({
       </TableCell>
       <TableCell>
         <Badge
-          className={`text-[10px] border-0 ${categoryLabels[asset.category].bg} ${categoryLabels[asset.category].color}`}
+          className={`text-[10px] border-0 ${categoryStyles[asset.category].bg} ${categoryStyles[asset.category].color}`}
         >
-          {asset.category}
+          {categoryLabelMap[asset.category]}
         </Badge>
       </TableCell>
-      <TableCell className="text-xs text-neutral-500">{asset.size}</TableCell>
-      <TableCell className="text-xs text-neutral-500">{asset.uploadedAt}</TableCell>
-      <TableCell className="text-xs text-neutral-500">{asset.usageCount} 次</TableCell>
+      <TableCell className="text-xs text-neutral-500">{formatFileSize(asset.size_bytes)}</TableCell>
+      <TableCell className="text-xs text-neutral-500">{asset.created_at}</TableCell>
+      <TableCell className="text-xs text-neutral-500">{asset.usage_count} 次</TableCell>
       <TableCell>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <button
@@ -467,48 +479,52 @@ function UploadModal({
 }: {
   open: boolean
   onClose: () => void
-  onUploadComplete: (files: UploadFile[]) => void
+  onUploadComplete: () => void
 }) {
-  const [uploadQueue, setUploadQueue] = useState<UploadFile[]>([])
+  const [uploadQueue, setUploadQueue] = useState<Array<{
+    id: string
+    name: string
+    size: string
+    status: 'uploading' | 'completed' | 'failed'
+    category: AssetCategory
+    file: File
+  }>>([])
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    const newFiles: UploadFile[] = acceptedFiles.map((file) => {
-      const sizeMB = file.size / (1024 * 1024)
-      let category: AssetCategory = '视频'
-      if (file.type.startsWith('image/')) category = '商品图'
-      if (file.type.startsWith('audio/')) category = 'BGM'
-      if (file.type.startsWith('video/')) category = '视频'
+    const newEntries = acceptedFiles.map((file) => {
+      let category: AssetCategory = 'product'
+      if (file.type.startsWith('image/')) category = 'product'
+      if (file.type.startsWith('audio/')) category = 'bgm'
+      if (file.type.startsWith('video/')) category = 'background'
 
       return {
         id: Math.random().toString(36).slice(2),
         name: file.name,
-        size: sizeMB >= 1 ? `${sizeMB.toFixed(1)} MB` : `${(file.size / 1024).toFixed(0)} KB`,
-        progress: 0,
+        size: formatFileSize(file.size),
         status: 'uploading' as const,
         category,
+        file,
       }
     })
-    setUploadQueue((prev) => [...prev, ...newFiles])
+    setUploadQueue((prev) => [...prev, ...newEntries])
 
-    // Simulate upload progress
-    newFiles.forEach((file) => {
-      let progress = 0
-      const interval = setInterval(() => {
-        progress += Math.random() * 25 + 10
-        if (progress >= 100) {
-          progress = 100
-          clearInterval(interval)
+    // Upload each file immediately
+    newEntries.forEach((entry) => {
+      uploadAsset(entry.file, entry.category)
+        .then(() => {
           setUploadQueue((prev) =>
             prev.map((f) =>
-              f.id === file.id ? { ...f, progress: 100, status: 'completed' as const } : f,
+              f.id === entry.id ? { ...f, status: 'completed' as const } : f,
             ),
           )
-        } else {
+        })
+        .catch(() => {
           setUploadQueue((prev) =>
-            prev.map((f) => (f.id === file.id ? { ...f, progress } : f)),
+            prev.map((f) =>
+              f.id === entry.id ? { ...f, status: 'failed' as const } : f,
+            ),
           )
-        }
-      }, 400)
+        })
     })
   }, [])
 
@@ -527,13 +543,13 @@ function UploadModal({
   }
 
   const handleConfirm = () => {
-    onUploadComplete(uploadQueue)
+    onUploadComplete()
     setUploadQueue([])
     onClose()
     toast.success('素材上传成功')
   }
 
-  const allCompleted = uploadQueue.length > 0 && uploadQueue.every((f) => f.status === 'completed')
+  const allDone = uploadQueue.length > 0 && uploadQueue.every((f) => f.status !== 'uploading')
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
@@ -571,31 +587,47 @@ function UploadModal({
               >
                 <p className="text-sm font-medium text-neutral-700">上传队列</p>
                 <div className="max-h-[200px] overflow-y-auto space-y-2 pr-1">
-                  {uploadQueue.map((file) => (
+                  {uploadQueue.map((entry) => (
                     <motion.div
-                      key={file.id}
+                      key={entry.id}
                       layout
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: 20 }}
                       className="flex items-center gap-3 p-2.5 rounded-lg bg-neutral-50 border border-neutral-100"
                     >
-                      {file.category === 'BGM' ? (
+                      {entry.file.type.startsWith('audio/') ? (
                         <Music className="w-5 h-5 text-accent-pink flex-shrink-0" />
-                      ) : file.category === '视频' ? (
+                      ) : entry.file.type.startsWith('video/') ? (
                         <FileVideo className="w-5 h-5 text-success flex-shrink-0" />
                       ) : (
                         <ImageIcon className="w-5 h-5 text-primary-500 flex-shrink-0" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-neutral-900 truncate">{file.name}</p>
-                        <p className="text-[10px] text-neutral-500">{file.size}</p>
+                        <p className="text-sm text-neutral-900 truncate">{entry.name}</p>
+                        <p className="text-[10px] text-neutral-500">{entry.size}</p>
                         <div className="mt-1">
-                          <Progress value={file.progress} className="h-1.5" />
+                          {entry.status === 'uploading' ? (
+                            <div className="h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+                              <motion.div
+                                className="h-full rounded-full bg-primary-500"
+                                animate={{ width: ['0%', '90%'] }}
+                                transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                              />
+                            </div>
+                          ) : entry.status === 'completed' ? (
+                            <div className="h-1.5 bg-success/20 rounded-full overflow-hidden">
+                              <div className="h-full rounded-full bg-success" style={{ width: '100%' }} />
+                            </div>
+                          ) : (
+                            <div className="h-1.5 bg-error/20 rounded-full overflow-hidden">
+                              <div className="h-full rounded-full bg-error" style={{ width: '100%' }} />
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        {file.status === 'completed' && (
+                        {entry.status === 'completed' && (
                           <motion.div
                             initial={{ scale: 0 }}
                             animate={{ scale: 1 }}
@@ -604,8 +636,17 @@ function UploadModal({
                             <Check className="w-4 h-4 text-success" />
                           </motion.div>
                         )}
+                        {entry.status === 'failed' && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                          >
+                            <X className="w-4 h-4 text-error" />
+                          </motion.div>
+                        )}
                         <button
-                          onClick={() => removeFile(file.id)}
+                          onClick={() => removeFile(entry.id)}
                           className="p-1 rounded hover:bg-neutral-200 text-neutral-400 transition-colors"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -625,7 +666,7 @@ function UploadModal({
           </Button>
           <Button
             className="bg-gradient-brand text-white hover:brightness-110"
-            disabled={!allCompleted}
+            disabled={!allDone}
             onClick={handleConfirm}
           >
             确认上传
@@ -644,9 +685,9 @@ function PreviewModal({
   onClose,
   onDelete,
 }: {
-  asset: Asset | null
+  asset: AssetItem | null
   onClose: () => void
-  onDelete: (asset: Asset) => void
+  onDelete: (asset: AssetItem) => void
 }) {
   const [isPlaying, setIsPlaying] = useState(false)
 
@@ -657,6 +698,8 @@ function PreviewModal({
   if (!asset) return null
 
   const TypeIcon = typeIcon(asset.type)
+  const dims = asset.width && asset.height ? `${asset.width} x ${asset.height}` : null
+  const dur = formatDuration(asset.duration)
 
   return (
     <Dialog open={!!asset} onOpenChange={() => onClose()}>
@@ -685,7 +728,7 @@ function PreviewModal({
             ) : asset.type === 'video' ? (
               <div className="relative w-full h-full">
                 <img
-                  src={asset.thumbnail}
+                  src={asset.thumbnail_url}
                   alt={asset.name}
                   className="w-full h-full object-contain"
                 />
@@ -701,15 +744,15 @@ function PreviewModal({
                     )}
                   </button>
                 </div>
-                {asset.duration && (
+                {dur && (
                   <div className="absolute bottom-3 right-3 px-2 py-1 rounded bg-black/60 text-white text-xs font-mono">
-                    {asset.duration}
+                    {dur}
                   </div>
                 )}
               </div>
             ) : (
               <img
-                src={asset.thumbnail}
+                src={asset.thumbnail_url}
                 alt={asset.name}
                 className="w-full h-full object-contain max-h-[450px]"
               />
@@ -737,19 +780,19 @@ function PreviewModal({
                 <h3 className="text-lg font-semibold text-neutral-900">{asset.name}</h3>
               </div>
               <Badge
-                className={`text-xs border-0 mt-1 ${categoryLabels[asset.category].bg} ${categoryLabels[asset.category].color}`}
+                className={`text-xs border-0 mt-1 ${categoryStyles[asset.category].bg} ${categoryStyles[asset.category].color}`}
               >
-                {asset.category}
+                {categoryLabelMap[asset.category]}
               </Badge>
             </div>
 
             <div className="space-y-3">
               <InfoRow label="文件类型" value={extFromName(asset.name)} />
-              <InfoRow label="文件大小" value={asset.size} />
-              {asset.dimensions && <InfoRow label="尺寸" value={asset.dimensions} />}
-              {asset.duration && <InfoRow label="时长" value={asset.duration} />}
-              <InfoRow label="上传时间" value={asset.uploadedAt} />
-              <InfoRow label="使用次数" value={`已在 ${asset.usageCount} 个视频中使用`} />
+              <InfoRow label="文件大小" value={formatFileSize(asset.size_bytes)} />
+              {dims && <InfoRow label="尺寸" value={dims} />}
+              {dur && <InfoRow label="时长" value={dur} />}
+              <InfoRow label="上传时间" value={asset.created_at} />
+              <InfoRow label="使用次数" value={`已在 ${asset.usage_count} 个视频中使用`} />
             </div>
 
             {/* Tags */}
@@ -822,7 +865,7 @@ function DeleteDialog({
   onConfirm,
   onCancel,
 }: {
-  asset: Asset | null
+  asset: AssetItem | null
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -941,45 +984,71 @@ function BatchActionBar({
    MAIN PAGE COMPONENT
    ═══════════════════════════════════════════ */
 export default function AssetLibrary() {
-  const [assetList, setAssetList] = useState<Asset[]>(initialAssets)
-  const [activeCategory, setActiveCategory] = useState<AssetCategory>('全部')
+  const [assetList, setAssetList] = useState<AssetItem[]>([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const PAGE_SIZE = 20
+
+  const [activeCategory, setActiveCategory] = useState<string>('all')
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOption, setSortOption] = useState<SortOption>('最新上传')
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [selectMode, setSelectMode] = useState(false)
-  const [previewAsset, setPreviewAsset] = useState<Asset | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null)
+  const [previewAsset, setPreviewAsset] = useState<AssetItem | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<AssetItem | null>(null)
   const [uploadModalOpen, setUploadModalOpen] = useState(false)
 
-  // Category counts
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { '全部': assetList.length }
-    categoryOrder.forEach((cat) => {
-      if (cat !== '全部') {
-        counts[cat] = assetList.filter((a) => a.category === cat).length
+  // Category tabs
+  const categoryTabs = [
+    { key: 'all' as const, label: '全部' },
+    ...assetCategories.map((c) => ({ key: c, label: categoryLabelMap[c] })),
+  ]
+
+  // Fetch assets from API
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      try {
+        const cat = activeCategory === 'all' ? undefined : activeCategory as AssetCategory
+        const result = await listAssets(currentPage, PAGE_SIZE, cat)
+        if (!cancelled) {
+          setAssetList(result.items)
+          setTotalCount(result.total)
+        }
+      } catch {
+        if (!cancelled) toast.error('加载素材列表失败')
       }
+      if (!cancelled) setLoading(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [activeCategory, currentPage, refreshKey])
+
+  // Category counts (from current page only)
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { 'all': totalCount }
+    assetCategories.forEach((cat) => {
+      counts[cat] = assetList.filter((a) => a.category === cat).length
     })
     return counts
-  }, [assetList])
+  }, [assetList, totalCount])
 
-  // Filtered & sorted assets
+  // Filtered & sorted assets (client-side search + sort)
   const filteredAssets = useMemo(() => {
     let result = [...assetList]
 
-    // Category filter
-    if (activeCategory !== '全部') {
-      result = result.filter((a) => a.category === activeCategory)
-    }
-
-    // Search filter
+    // Search filter (client-side)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase()
       result = result.filter(
         (a) =>
           a.name.toLowerCase().includes(q) ||
           a.tags.some((t) => t.toLowerCase().includes(q)) ||
-          a.category.toLowerCase().includes(q),
+          categoryLabelMap[a.category].toLowerCase().includes(q),
       )
     }
 
@@ -987,10 +1056,17 @@ export default function AssetLibrary() {
     result = sortAssets(result, sortOption)
 
     return result
-  }, [assetList, activeCategory, searchQuery, sortOption])
+  }, [assetList, searchQuery, sortOption])
+
+  // Storage stats (from currently loaded page)
+  const totalStorageBytes = assetList.reduce((sum, a) => sum + a.size_bytes, 0)
+  const storageUsedStr = formatFileSize(totalStorageBytes)
+  const storageTotalStr = '无限制'
+  // approximate percent capped at 100
+  const storagePercent = Math.min(100, Math.round((totalStorageBytes / (10 * 1024 * 1024 * 1024)) * 100))
 
   // Handlers
-  const toggleSelect = (id: number) => {
+  const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
@@ -999,42 +1075,46 @@ export default function AssetLibrary() {
     })
   }
 
-  const handleDelete = (asset: Asset) => {
+  const handleDelete = (asset: AssetItem) => {
     setDeleteTarget(asset)
   }
 
-  const confirmDelete = () => {
-    if (deleteTarget) {
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteAsset(deleteTarget.id)
       setAssetList((prev) => prev.filter((a) => a.id !== deleteTarget.id))
+      setTotalCount((prev) => prev - 1)
       setSelectedIds((prev) => {
         const next = new Set(prev)
         next.delete(deleteTarget.id)
         return next
       })
       toast.success(`已删除 ${deleteTarget.name}`)
-      setDeleteTarget(null)
+    } catch {
+      toast.error('删除失败')
+    }
+    setDeleteTarget(null)
+  }
+
+  const handleBatchDelete = async () => {
+    const ids = Array.from(selectedIds)
+    const count = ids.length
+    if (count === 0) return
+    try {
+      await Promise.all(ids.map((id) => deleteAsset(id)))
+      setAssetList((prev) => prev.filter((a) => !ids.includes(a.id)))
+      setTotalCount((prev) => prev - count)
+      setSelectedIds(new Set())
+      setSelectMode(false)
+      toast.success(`已删除 ${count} 个素材`)
+    } catch {
+      toast.error('批量删除失败')
     }
   }
 
-  const handleBatchDelete = () => {
-    const names: string[] = []
-    setAssetList((prev) =>
-      prev.filter((a) => {
-        if (selectedIds.has(a.id)) {
-          names.push(a.name)
-          return false
-        }
-        return true
-      }),
-    )
-    setSelectedIds(new Set())
-    setSelectMode(false)
-    toast.success(`已删除 ${names.length} 个素材`)
-  }
-
-  const handleUploadComplete = (uploaded: UploadFile[]) => {
-    // In a real app, this would add real assets. For demo, we just toast.
-    toast.success(`成功上传 ${uploaded.length} 个文件`)
+  const handleUploadComplete = () => {
+    setRefreshKey((k) => k + 1)
   }
 
   const clearSelection = () => {
@@ -1066,7 +1146,7 @@ export default function AssetLibrary() {
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-xs text-neutral-500">
-                  已用 {storageUsed}GB / {storageTotal}GB
+                  已用 {storageUsedStr} / {storageTotalStr}
                 </p>
                 <div className="w-[120px] h-1 bg-neutral-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
@@ -1105,20 +1185,21 @@ export default function AssetLibrary() {
         className="sticky top-0 z-50 bg-neutral-50 pb-3 border-b border-neutral-200 mb-3"
       >
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1">
-          {categoryOrder.map((cat) => (
+          {categoryTabs.map((tab) => (
             <button
-              key={cat}
+              key={tab.key}
               onClick={() => {
-                setActiveCategory(cat)
+                setActiveCategory(tab.key)
+                setCurrentPage(1)
                 setSelectedIds(new Set())
               }}
               className={`relative px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                activeCategory === cat
+                activeCategory === tab.key
                   ? 'bg-primary-500 text-white shadow-md'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
               }`}
             >
-              {cat} ({categoryCounts[cat] || 0})
+              {tab.label} ({categoryCounts[tab.key] || 0})
             </button>
           ))}
         </div>
@@ -1206,7 +1287,15 @@ export default function AssetLibrary() {
       </div>
 
       {/* ═══ Content Area ═══ */}
-      {filteredAssets.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full"
+          />
+        </div>
+      ) : filteredAssets.length === 0 ? (
         <EmptyState onUpload={() => setUploadModalOpen(true)} />
       ) : viewMode === 'grid' ? (
         <motion.div
