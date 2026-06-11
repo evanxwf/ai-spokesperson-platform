@@ -815,7 +815,14 @@ function PreviewModal({
             <div className="pt-4 space-y-2 border-t border-neutral-100">
               <Button
                 className="w-full bg-gradient-brand text-white hover:brightness-110"
-                onClick={() => toast.success(`已下载 ${asset.name}`)}
+                onClick={() => {
+                  const a = document.createElement('a')
+                  a.href = asset.url
+                  a.download = asset.name
+                  a.target = '_blank'
+                  a.click()
+                  toast.success(`已下载 ${asset.name}`)
+                }}
               >
                 <Download className="w-4 h-4 mr-2" />
                 下载
@@ -834,8 +841,13 @@ function PreviewModal({
               <Button
                 variant="ghost"
                 className="w-full"
-                onClick={() => {
-                  toast.success('链接已复制到剪贴板')
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(asset.url)
+                    toast.success('链接已复制到剪贴板')
+                  } catch {
+                    toast.error('复制失败，请重试')
+                  }
                 }}
               >
                 复制链接
