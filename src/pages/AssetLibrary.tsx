@@ -206,7 +206,7 @@ function AssetCard({
         ) : (
           <>
             <img
-              src={asset.thumbnail_url}
+              src={asset.url}
               alt={asset.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               loading="lazy"
@@ -383,7 +383,7 @@ function AssetListRow({
             <Waves className="w-5 h-5 text-primary-400" />
           ) : (
             <img
-              src={asset.thumbnail_url}
+              src={asset.url}
               alt={asset.name}
               className="w-full h-full object-cover"
               loading="lazy"
@@ -728,7 +728,7 @@ function PreviewModal({
             ) : asset.type === 'video' ? (
               <div className="relative w-full h-full">
                 <img
-                  src={asset.thumbnail_url}
+                  src={asset.url}
                   alt={asset.name}
                   className="w-full h-full object-contain"
                 />
@@ -752,7 +752,7 @@ function PreviewModal({
               </div>
             ) : (
               <img
-                src={asset.thumbnail_url}
+                src={asset.url}
                 alt={asset.name}
                 className="w-full h-full object-contain max-h-[450px]"
               />
