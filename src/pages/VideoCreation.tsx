@@ -4,7 +4,6 @@ import {
   Check,
   ChevronRight,
   ChevronLeft,
-  Sparkles,
   Play,
   Pause,
   Mic,
@@ -17,6 +16,7 @@ import {
   Video,
   Download,
   RefreshCw,
+  Search,
   Link,
   CheckCircle,
   Clock,
@@ -32,7 +32,6 @@ import {
 import { cn } from '@/lib/utils'
 import { avatars, videoTemplates } from '@/lib/mockData'
 import {
-  savedScripts,
   voicePresets,
   emotionStyles,
   bgmOptions,
@@ -43,10 +42,11 @@ import {
   initialWizardState,
 } from '@/lib/videoData'
 import type { WizardState } from '@/lib/videoData'
+import { getScriptHistory, flattenHistoryItem } from '@/lib/api'
+import type { HistoryDisplayItem } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -295,47 +295,46 @@ function Step1Script({
   update: (p: Partial<WizardState>) => void
   onNext: () => void
 }) {
-  const [activeTab, setActiveTab] = useState<'saved' | 'ai' | 'manual'>(state.scriptSource)
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [aiProduct, setAiProduct] = useState('')
-  const [aiIndustry, setAiIndustry] = useState('')
-  const [aiStyle, setAiStyle] = useState('种草')
+  const [historyItems, setHistoryItems] = useState<HistoryDisplayItem[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+  const PAGE_SIZE = 5
 
-  const charCount = state.scriptContent.length
-  const estDuration = Math.max(1, Math.round(charCount / 4))
-  const isValid = charCount > 0
+  const isValid = state.scriptContent.length > 0
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
-  const handleTabChange = (tab: 'saved' | 'ai' | 'manual') => {
-    setActiveTab(tab)
-    update({ scriptSource: tab })
+  // Fetch script history from backend
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoadingHistory(true)
+      try {
+        const result = await getScriptHistory(currentPage, PAGE_SIZE, searchQuery)
+        if (!cancelled) {
+          setHistoryItems(result.items.map(flattenHistoryItem))
+          setTotalCount(result.total)
+        }
+      } catch { /* keep empty list */ }
+      if (!cancelled) setLoadingHistory(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [currentPage, searchQuery])
+
+  const handleSearchChange = (val: string) => {
+    setSearchQuery(val)
+    setCurrentPage(1) // reset to first page on new search
   }
 
-  const handleScriptSelect = (script: (typeof savedScripts)[0]) => {
+  const handleScriptSelect = (item: HistoryDisplayItem) => {
     update({
-      selectedScriptId: script.id,
-      scriptContent: script.content,
-      scriptTitle: script.title,
+      selectedScriptId: item.id,
+      scriptContent: item.content,
+      scriptTitle: item.title,
       scriptSource: 'saved',
     })
-  }
-
-  const handleGenerate = () => {
-    if (!aiProduct.trim()) return
-    setIsGenerating(true)
-    setTimeout(() => {
-      const generated = `亲测这款${aiProduct}真的超好用！
-
-首先它的外观设计就非常高级，拿在手里质感满满。使用起来特别方便，只需要简单几步就能搞定。
-
-最重要的是效果真的很明显，坚持用了两周，身边的朋友都在问我用了什么。
-
-现在下单还有限时优惠，赶快点击下方链接抢购吧！`
-      update({
-        scriptContent: generated,
-        scriptTitle: `${aiProduct}推广脚本`,
-      })
-      setIsGenerating(false)
-    }, 2000)
   }
 
   return (
@@ -348,210 +347,117 @@ function Step1Script({
       <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-[22px] font-semibold text-neutral-900">选择或输入脚本</h3>
-          <Button variant="outline" size="sm" className="text-primary-500 border-primary-500 hover:bg-primary-100">
-            + 新建脚本
-          </Button>
+          <h3 className="text-[22px] font-semibold text-neutral-900">选择脚本</h3>
         </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-neutral-200 mb-6">
-          {[
-            { key: 'saved' as const, label: '我的脚本' },
-            { key: 'ai' as const, label: 'AI生成' },
-            { key: 'manual' as const, label: '手动输入' },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => handleTabChange(tab.key)}
-              className={cn(
-                'px-5 py-3 text-sm font-medium transition-all border-b-2',
-                activeTab === tab.key
-                  ? 'text-primary-500 border-primary-500'
-                  : 'text-neutral-500 border-transparent hover:text-neutral-700',
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <div className="space-y-3">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="搜索脚本标题或内容..."
+              className="w-full h-10 pl-9 pr-4 bg-neutral-50 border border-neutral-200 rounded-lg text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/15 transition-all"
+            />
+          </div>
 
-        {/* Tab Content */}
-        <AnimatePresence mode="wait">
-          {activeTab === 'saved' && (
-            <motion.div
-              key="saved"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-3"
-            >
-              {savedScripts.length > 0 ? (
-                savedScripts.map((script, idx) => (
-                  <motion.div
-                    key={script.id}
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.06, duration: 0.3 }}
-                    onClick={() => handleScriptSelect(script)}
-                    className={cn(
-                      'flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all',
-                      state.selectedScriptId === script.id
-                        ? 'bg-primary-50 border-primary-500'
-                        : 'bg-white border-neutral-200 hover:border-primary-300 hover:bg-neutral-50',
-                    )}
-                  >
-                    <div className="mt-0.5">
-                      <div
-                        className={cn(
-                          'w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors',
-                          state.selectedScriptId === script.id
-                            ? 'border-primary-500 bg-primary-500'
-                            : 'border-neutral-300',
-                        )}
-                      >
-                        {state.selectedScriptId === script.id && (
-                          <Check className="w-2.5 h-2.5 text-white" />
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-neutral-900 truncate">
-                          {script.title}
-                        </span>
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                          {script.style}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-neutral-500 line-clamp-1">{script.content}</p>
-                      <p className="text-xs text-neutral-400 mt-1">{script.createdAt}</p>
-                    </div>
-                  </motion.div>
-                ))
-              ) : (
-                <div className="text-center py-8 text-primary-500 cursor-pointer hover:underline">
-                  还没有脚本，去AI脚本工作室生成吧 →
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {activeTab === 'ai' && (
-            <motion.div
-              key="ai"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-neutral-700 mb-1.5 block">行业</label>
-                  <Input
-                    placeholder="如：餐饮、美妆、房产"
-                    value={aiIndustry}
-                    onChange={(e) => setAiIndustry(e.target.value)}
-                    className="h-10"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-neutral-700 mb-1.5 block">风格</label>
-                  <select
-                    value={aiStyle}
-                    onChange={(e) => setAiStyle(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none"
-                  >
-                    <option value="种草">种草推荐</option>
-                    <option value="获客">获客引流</option>
-                    <option value="成交">成交转化</option>
-                    <option value="知识">知识科普</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">产品/服务信息</label>
-                <Textarea
-                  placeholder="输入你的产品名称、卖点、优惠信息等..."
-                  value={aiProduct}
-                  onChange={(e) => setAiProduct(e.target.value)}
-                  rows={3}
-                />
-              </div>
-              <Button
-                onClick={handleGenerate}
-                disabled={isGenerating || !aiProduct.trim()}
-                className="bg-gradient-brand text-white hover:brightness-110 btn-ai-magic"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    AI生成中...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    AI生成
-                  </>
-                )}
-              </Button>
-
-              {state.scriptContent && activeTab === 'ai' && (
+          {loadingHistory ? (
+            <div className="text-center py-8 text-neutral-400">
+              <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
+              加载中...
+            </div>
+          ) : historyItems.length > 0 ? (
+            <>
+              {historyItems.map((item, idx) => (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="mt-4"
+                  key={item.id}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.06, duration: 0.3 }}
+                  onClick={() => handleScriptSelect(item)}
+                  className={cn(
+                    'flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all',
+                    state.selectedScriptId === item.id
+                      ? 'bg-primary-50 border-primary-500'
+                      : 'bg-white border-neutral-200 hover:border-primary-300 hover:bg-neutral-50',
+                  )}
                 >
-                  <label className="text-sm font-medium text-neutral-700 mb-1.5 block">生成结果</label>
-                  <Textarea
-                    value={state.scriptContent}
-                    onChange={(e) => update({ scriptContent: e.target.value })}
-                    rows={6}
-                    className="bg-primary-50"
-                  />
+                  <div className="mt-0.5">
+                    <div
+                      className={cn(
+                        'w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors',
+                        state.selectedScriptId === item.id
+                          ? 'border-primary-500 bg-primary-500'
+                          : 'border-neutral-300',
+                      )}
+                    >
+                      {state.selectedScriptId === item.id && (
+                        <Check className="w-2.5 h-2.5 text-white" />
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium text-neutral-900 truncate">
+                        {item.title}
+                      </span>
+                      {item.style && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          {item.style}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-neutral-500 line-clamp-1">{item.content}</p>
+                    <p className="text-xs text-neutral-400 mt-1">{item.createdAt}</p>
+                  </div>
                 </motion.div>
-              )}
-            </motion.div>
-          )}
+              ))}
 
-          {activeTab === 'manual' && (
-            <motion.div
-              key="manual"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">标题（可选）</label>
-                <Input
-                  placeholder="给你的脚本起个名字"
-                  value={state.scriptTitle}
-                  onChange={(e) => update({ scriptTitle: e.target.value })}
-                  className="h-10"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-neutral-700 mb-1.5 block">脚本内容</label>
-                <Textarea
-                  placeholder="直接输入你的口播文案..."
-                  value={state.scriptContent}
-                  onChange={(e) => update({ scriptContent: e.target.value })}
-                  rows={8}
-                  maxLength={800}
-                  className="resize-none"
-                />
-                <div className="flex items-center justify-between mt-2 text-xs text-neutral-500">
-                  <span>{charCount}/800</span>
-                  <span>朗读时长预估：约{estDuration}秒</span>
+              {/* Pagination */}
+              <div className="flex items-center justify-between pt-2 text-sm">
+                <span className="text-neutral-500">
+                  共 {totalCount} 条，第 {currentPage}/{totalPages} 页
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1}
+                    className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-600 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  >
+                    上一页
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setCurrentPage(p)}
+                      className={cn(
+                        'w-8 h-8 rounded-md text-sm font-medium transition-all',
+                        p === currentPage
+                          ? 'bg-primary-500 text-white'
+                          : 'text-neutral-600 hover:bg-neutral-100',
+                      )}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage >= totalPages}
+                    className="px-3 py-1.5 rounded-md border border-neutral-200 text-neutral-600 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  >
+                    下一页
+                  </button>
                 </div>
               </div>
-            </motion.div>
+            </>
+          ) : (
+            <div className="text-center py-8 text-neutral-400">
+              {searchQuery ? '没有匹配的脚本' : '还没有脚本，去AI脚本工作室生成吧 →'}
+            </div>
           )}
-        </AnimatePresence>
+        </div>
 
         {/* Bottom Navigation */}
         <div className="flex items-center justify-between mt-8 pt-6 border-t border-neutral-100">

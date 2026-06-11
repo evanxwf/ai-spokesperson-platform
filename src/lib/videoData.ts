@@ -114,7 +114,7 @@ export interface WizardState {
   scriptSource: 'saved' | 'ai' | 'manual'
   scriptTitle: string
   scriptContent: string
-  selectedScriptId: number | null
+  selectedScriptId: string | null
 
   // Step 2: Avatar
   selectedAvatarId: number | null

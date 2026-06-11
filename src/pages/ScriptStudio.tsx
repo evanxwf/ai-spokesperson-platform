@@ -38,13 +38,13 @@ import {
   scriptStyles,
   durationOptions,
   toneOptions,
-  mockGeneratedScripts,
-  mockGeneratedTitles,
   mockCoverTexts,
   mockHashtagGroups,
   scriptTemplates,
 } from '@/lib/scriptData'
 import type { GeneratedScript, GeneratedTitle } from '@/lib/scriptData'
+import { generateScript as apiGenerateScript } from '@/lib/api'
+import type { ScriptGenerateResponse } from '@/lib/api'
 
 /* ─── icon map ─── */
 const styleIconMap: Record<string, React.ElementType> = {
@@ -124,8 +124,37 @@ export default function ScriptStudio() {
   /* ─ validation ─ */
   const canGenerate = selectedIndustry && selectedStyle && productInfo.trim().length > 5
 
+  /* ── style id → chinese name ── */
+  const styleIdToName: Record<string, string> = {
+    grass: '种草型',
+    acquire: '获客型',
+    convert: '成交型',
+    knowledge: '知识型',
+    franchise: '招商型',
+  }
+
+  /* ── map api response → frontend types ── */
+  const mapApiResponse = (res: ScriptGenerateResponse, styleName: string) => {
+    const mappedScripts: GeneratedScript[] = res.scripts.map((s, i) => ({
+      id: `${res.id}-${i}`,
+      version: `版本 ${s.version}`,
+      style: styleName,
+      title: s.title,
+      content: `${s.hook}\n\n${s.body}\n\n${s.cta}`,
+      highlightedPhrases: s.keywords_highlight,
+      duration: s.duration_estimate,
+      wordCount: s.word_count,
+    }))
+    const mappedTitles: GeneratedTitle[] = res.titles.map((t, i) => ({
+      id: i + 1,
+      text: t,
+      selected: i === 0,
+    }))
+    return { scripts: mappedScripts, titles: mappedTitles }
+  }
+
   /* ── handle generate ── */
-  const handleGenerate = useCallback(() => {
+  const handleGenerate = useCallback(async () => {
     if (!canGenerate) {
       toast.error('请填写完整信息', { description: '行业、脚本风格和商品信息为必填项' })
       return
@@ -135,15 +164,30 @@ export default function ScriptStudio() {
     setActivePreviewTab('script')
     setActiveVersion(0)
 
-    // Mock generation delay
-    setTimeout(() => {
-      setScripts(mockGeneratedScripts)
-      setTitles(mockGeneratedTitles.map((t, i) => ({ ...t, selected: i === 0 })))
+    try {
+      const styleName = styleIdToName[selectedStyle] || selectedStyle
+      const durationNum = parseInt(selectedDuration.replace(/[^0-9]/g, ''), 10)
+      const res = await apiGenerateScript({
+        industry: selectedIndustry,
+        style: styleName,
+        product_name: productInfo.split('\n')[0]?.slice(0, 30) || productInfo.slice(0, 30),
+        selling_points: productInfo,
+        duration: durationNum,
+        version_count: versionCount,
+        tone: selectedTone,
+      })
+      const { scripts: mappedScripts, titles: mappedTitles } = mapApiResponse(res, styleName)
+      setScripts(mappedScripts)
+      setTitles(mappedTitles)
       setIsGenerating(false)
       setHasGenerated(true)
-      toast.success('脚本生成成功', { description: `已生成${versionCount}个版本的口播脚本` })
-    }, 2500)
-  }, [canGenerate, versionCount])
+      toast.success('脚本生成成功', { description: `已生成${res.scripts.length}个版本的口播脚本，耗时${(res.latency_ms / 1000).toFixed(1)}秒` })
+    } catch (err) {
+      setIsGenerating(false)
+      const msg = err instanceof Error ? err.message : '未知错误'
+      toast.error('脚本生成失败', { description: msg })
+    }
+  }, [canGenerate, selectedIndustry, selectedStyle, selectedTone, selectedDuration, productInfo, versionCount])
 
   /* ── copy to clipboard ── */
   const handleCopy = useCallback((text: string, id: string) => {

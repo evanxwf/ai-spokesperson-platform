@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models.script import (
     ScriptGenerateRequest,
     ScriptGenerateResponse,
+    ScriptHistoryResponse,
     ScriptTemplate,
 )
 from app.services.script_service import ScriptService
@@ -27,14 +28,16 @@ async def generate_script(request: ScriptGenerateRequest, db: AsyncSession = Dep
         return JSONResponse({"detail": f"Script generation failed: {str(e)}"}, status_code=500)
 
 
-@router.get("/scripts/history", response_model=list[ScriptGenerateResponse])
+@router.get("/scripts/history", response_model=ScriptHistoryResponse)
 async def get_script_history(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
+    search: str = Query(""),
     db: AsyncSession = Depends(get_db),
 ):
     svc = ScriptService(db)
-    return await svc.get_history(page=page, limit=limit)
+    items, total = await svc.get_history(page=page, limit=limit, search=search)
+    return ScriptHistoryResponse(items=items, total=total)
 
 
 @router.get("/scripts/templates", response_model=list[ScriptTemplate])

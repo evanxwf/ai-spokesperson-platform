@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 class ScriptGenerateRequest(BaseModel):
     industry: str = Field(..., description="行业枚举：餐饮美食/房产销售/电商零售/医疗健康/金融服务")
-    scene: str = Field(..., description="场景：门店推广/新品上市/促销活动/品牌宣传/招商加盟")
+    scene: str = Field("门店推广", description="场景：门店推广/新品上市/促销活动/品牌宣传/招商加盟")
     style: str = Field(..., description="风格：种草型/获客型/成交型/知识型/招商型")
     product_name: str = Field(..., description="商品/服务名称")
     selling_points: str = Field(..., description="核心卖点")
@@ -40,6 +40,13 @@ class ScriptGenerateResponse(BaseModel):
     hashtags: List[str]
     cost: float = Field(..., description="生成成本（元）")
     latency_ms: int = Field(..., description="耗时（毫秒）")
+    style: str = Field("", description="脚本风格")
+    created_at: str = Field("", description="创建时间")
+
+
+class ScriptHistoryResponse(BaseModel):
+    items: List[ScriptGenerateResponse]
+    total: int
 
 
 class ScriptTemplate(BaseModel):

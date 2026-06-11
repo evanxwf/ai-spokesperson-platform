@@ -179,18 +179,30 @@ class ScriptService:
             raise ValueError("Script not found")
         return self._orm_to_response(row)
 
-    async def get_history(self, user_id: str = None, page: int = 1, limit: int = 20) -> list[ScriptGenerateResponse]:
+    async def get_history(self, user_id: str = None, page: int = 1, limit: int = 20,
+                          search: str = "") -> tuple[list[ScriptGenerateResponse], int]:
         uid = user_id or _DEFAULT_USER_ID
-        query = (
-            select(ScriptORM)
-            .where(ScriptORM.user_id == uid)
-            .order_by(ScriptORM.created_at.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
-        )
-        result = await self.db.execute(query)
-        rows = result.scalars().all()
-        return [self._orm_to_response(row) for row in rows]
+        from sqlalchemy import func, cast, String, or_
+
+        base = select(ScriptORM).where(ScriptORM.user_id == uid)
+        if search:
+            pattern = f"%{search}%"
+            base = base.where(
+                or_(
+                    cast(ScriptORM.titles, String).ilike(pattern),
+                    cast(ScriptORM.scripts, String).ilike(pattern),
+                    ScriptORM.product_info.cast(String).ilike(pattern),
+                )
+            )
+
+        # Count total
+        count_q = select(func.count()).select_from(base.subquery())
+        total = (await self.db.execute(count_q)).scalar() or 0
+
+        # Paginated query
+        query = base.order_by(ScriptORM.created_at.desc()).offset((page - 1) * limit).limit(limit)
+        rows = (await self.db.execute(query)).scalars().all()
+        return [self._orm_to_response(row) for row in rows], total
 
     async def favorite(self, script_id: str) -> None:
         result = await self.db.execute(select(ScriptORM).where(ScriptORM.id == script_id))
@@ -267,6 +279,7 @@ class ScriptService:
 
     @staticmethod
     def _orm_to_response(row: ScriptORM) -> ScriptGenerateResponse:
+        created_at = row.created_at.isoformat() if row.created_at else ""
         return ScriptGenerateResponse(
             id=row.id,
             scripts=[
@@ -287,4 +300,6 @@ class ScriptService:
             hashtags=row.hashtags or [],
             cost=(row.cost or {}).get("total", 0.0) if isinstance(row.cost, dict) else 0.0,
             latency_ms=row.latency_ms or 0,
+            style=row.style or "",
+            created_at=created_at,
         )
