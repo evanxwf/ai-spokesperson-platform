@@ -85,3 +85,110 @@ export function flattenHistoryItem(item: ScriptGenerateResponse): HistoryDisplay
         createdAt: item.created_at || '',
     };
 }
+
+// ---- Batch types ----
+
+export interface FileParseResult {
+    columns: string[];
+    preview_rows: Record<string, string>[];
+    row_count: number;
+    file_name: string;
+}
+
+export interface BatchJobCreateRequest {
+    name: string;
+    source_file: string;
+    field_mapping: Record<string, string>;
+    default_config: Record<string, unknown>;
+    source_data: Record<string, string>[];
+}
+
+export interface BatchJobItem {
+    id: string;
+    name: string;
+    status: string;
+    user_id: string;
+    source_file: string;
+    source_data: Record<string, string>[];
+    field_mapping: Record<string, string>;
+    default_config: Record<string, unknown>;
+    total_jobs: number;
+    completed_jobs: number;
+    failed_jobs: number;
+    processing_jobs: number;
+    total_cost: number;
+    started_at: string | null;
+    completed_at: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface BatchListResult {
+    items: BatchJobItem[];
+    total: number;
+}
+
+// ---- Batch API functions ----
+
+export async function uploadBatchFile(file: File): Promise<FileParseResult> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/batches/upload`, {
+        method: 'POST',
+        body: form,
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Upload failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function createBatchJob(request: BatchJobCreateRequest): Promise<BatchJobItem> {
+    const res = await fetch(`${API_BASE}/batches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Create failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function listBatchJobs(page = 1, limit = 20, status = ''): Promise<BatchListResult> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (status) params.set('status', status);
+    const res = await fetch(`${API_BASE}/batches?${params}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getBatchJob(batchId: string): Promise<BatchJobItem> {
+    const res = await fetch(`${API_BASE}/batches/${batchId}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function cancelBatchJob(batchId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/batches/${batchId}/cancel`, { method: 'POST' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Cancel failed: ${res.status}`);
+    }
+}
+
+export async function retryBatchJob(batchId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/batches/${batchId}/retry`, { method: 'POST' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Retry failed: ${res.status}`);
+    }
+}

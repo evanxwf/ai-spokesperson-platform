@@ -27,15 +27,12 @@ import {
   Eye,
   Redo,
   Check,
-  AlertTriangle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { avatars, voiceOptions, videoTemplates } from '@/lib/mockData'
 import type { BatchJob } from '@/lib/mockData'
 import {
   batchJobDetails,
-  mockParsedData,
-  excelColumns,
   videoFields,
   scriptStyles,
   backgroundOptions,
@@ -44,10 +41,12 @@ import {
 } from '@/lib/batchData'
 import type {
   BatchJobDetail,
-  ParsedRow,
   FieldMapping,
   StatusFilterKey,
 } from '@/lib/batchData'
+import { uploadBatchFile, createBatchJob, listBatchJobs, cancelBatchJob, retryBatchJob } from '@/lib/api'
+import type { BatchJobCreateRequest, BatchJobItem } from '@/lib/api'
+import { toast } from 'sonner'
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -118,7 +117,7 @@ function UploadArea({
   onReset,
   onProceed,
 }: {
-  onFileAccepted: (rows: ParsedRow[]) => void
+  onFileAccepted: (result: { rows: Record<string, string>[]; columns: string[]; rowCount: number; fileName: string; fileSize: string }) => void
   hasFile: boolean
   fileInfo: { name: string; size: string; rows: number } | null
   onReset: () => void
@@ -127,13 +126,22 @@ function UploadArea({
   const [isDragOver, setIsDragOver] = useState(false)
 
   const onDrop = useCallback(
-    (acceptedFiles: File[]) => {
+    async (acceptedFiles: File[]) => {
       setIsDragOver(false)
-      if (acceptedFiles.length > 0) {
-        // Simulate parsing - use mock data
-        setTimeout(() => {
-          onFileAccepted(mockParsedData)
-        }, 600)
+      const file = acceptedFiles[0]
+      if (!file) return
+      try {
+        const result = await uploadBatchFile(file)
+        onFileAccepted({
+          rows: result.preview_rows,
+          columns: result.columns,
+          rowCount: result.row_count,
+          fileName: result.file_name,
+          fileSize: `${(file.size / 1024).toFixed(1)} KB`,
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '未知错误'
+        toast.error('文件解析失败', { description: msg })
       }
     },
     [onFileAccepted]
@@ -246,12 +254,16 @@ function FieldMappingSection({
   onAutoMap,
   onBack,
   onNext,
+  columns,
+  parsedRows,
 }: {
   mappings: FieldMapping[]
   onMappingChange: (idx: number, col: string) => void
   onAutoMap: () => void
   onBack: () => void
   onNext: () => void
+  columns: string[]
+  parsedRows: Record<string, string>[]
 }) {
   const [showPreview, setShowPreview] = useState(false)
 
@@ -321,7 +333,7 @@ function FieldMappingSection({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__none__">不映射</SelectItem>
-                          {excelColumns.map((col) => (
+                          {columns.map((col) => (
                             <SelectItem key={col} value={col}>
                               {col}
                             </SelectItem>
@@ -330,7 +342,9 @@ function FieldMappingSection({
                       </Select>
                     </td>
                     <td className="py-3 px-4 text-neutral-500">
-                      {mockParsedData[0][m.videoField as keyof ParsedRow] as string || '-'}
+                      {m.selectedColumn && m.selectedColumn !== '__none__' && parsedRows.length > 0
+                        ? parsedRows[0][m.selectedColumn] || '-'
+                        : '-'}
                     </td>
                   </motion.tr>
                 ))}
@@ -357,42 +371,21 @@ function FieldMappingSection({
                 <table className="w-full text-xs border rounded-lg">
                   <thead>
                     <tr className="bg-neutral-50 border-b">
-                      {Object.keys(mockParsedData[0])
-                        .filter((k) => !k.startsWith('_'))
-                        .map((k) => (
-                          <th key={k} className="py-2 px-3 text-left font-medium text-neutral-700 whitespace-nowrap">
-                            {k}
-                          </th>
-                        ))}
-                      <th className="py-2 px-3 text-left font-medium text-neutral-700">验证</th>
+                      {columns.map((col) => (
+                        <th key={col} className="py-2 px-3 text-left font-medium text-neutral-700 whitespace-nowrap">
+                          {col}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {mockParsedData.map((row) => (
-                      <tr
-                        key={row.rowIndex}
-                        className={cn(
-                          'border-b last:border-0',
-                          !row._valid ? 'bg-warning/10' : ''
-                        )}
-                      >
-                        {Object.keys(row)
-                          .filter((k) => !k.startsWith('_'))
-                          .map((k) => (
-                            <td key={k} className="py-2 px-3 text-neutral-600 whitespace-nowrap max-w-[120px] truncate">
-                              {(row[k as keyof ParsedRow] as string) || '-'}
-                            </td>
-                          ))}
-                        <td className="py-2 px-3">
-                          {row._valid ? (
-                            <Check className="w-4 h-4 text-success" />
-                          ) : (
-                            <div className="flex items-center gap-1 text-warning">
-                              <AlertTriangle className="w-4 h-4" />
-                              <span className="text-xs">缺{row._missingFields.join(', ')}</span>
-                            </div>
-                          )}
-                        </td>
+                    {parsedRows.map((row, idx) => (
+                      <tr key={idx} className="border-b last:border-0">
+                        {columns.map((col) => (
+                          <td key={col} className="py-2 px-3 text-neutral-600 whitespace-nowrap max-w-[120px] truncate">
+                            {row[col] || '-'}
+                          </td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>
@@ -440,6 +433,7 @@ function ConfigurationPanel({
   taskCount,
   onBack,
   onSubmit,
+  isSubmitting,
 }: {
   selectedAvatar: number
   onAvatarChange: (id: number) => void
@@ -458,6 +452,7 @@ function ConfigurationPanel({
   taskCount: number
   onBack: () => void
   onSubmit: () => void
+  isSubmitting?: boolean
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
@@ -686,10 +681,15 @@ function ConfigurationPanel({
                 </Button>
                 <Button
                   onClick={onSubmit}
+                  disabled={isSubmitting}
                   className="gap-1 bg-gradient-brand hover:brightness-110 text-white h-12 px-8"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  确认并开始生成
+                  {isSubmitting ? (
+                    <Loader className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  {isSubmitting ? '提交中...' : '确认并开始生成'}
                 </Button>
               </div>
             </div>
@@ -1090,7 +1090,7 @@ export default function BatchJobs() {
 
   // Upload state
   const [uploadedFile, setUploadedFile] = useState<{ name: string; size: string; rows: number } | null>(null)
-  const [parsedRows, setParsedRows] = useState<ParsedRow[]>([])
+  const [parsedRows, setParsedRows] = useState<Record<string, string>[]>([])
 
   // Field mapping state
   const [mappings, setMappings] = useState<FieldMapping[]>(
@@ -1105,6 +1105,11 @@ export default function BatchJobs() {
   const [speed, setSpeed] = useState(1.0)
   const [background, setBackground] = useState('使用商品图片')
   const [bgm, setBgm] = useState('轻快活泼')
+
+  // Column state
+  const [columns, setColumns] = useState<string[]>([])
+  const [rowCount, setRowCount] = useState(0)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Active jobs state
   const [activeJobs, setActiveJobs] = useState<BatchJobDetail[]>(batchJobDetails)
@@ -1135,9 +1140,13 @@ export default function BatchJobs() {
   }, [])
 
   /* ---------- Handlers ---------- */
-  const handleFileAccepted = (rows: ParsedRow[]) => {
-    setParsedRows(rows)
-    setUploadedFile({ name: 'products.xlsx', size: '2.4MB', rows: rows.length })
+  const handleFileAccepted = (result: { rows: Record<string, string>[]; columns: string[]; rowCount: number; fileName: string; fileSize: string }) => {
+    setParsedRows(result.rows)
+    setColumns(result.columns)
+    setRowCount(result.rowCount)
+    setUploadedFile({ name: result.fileName, size: result.fileSize, rows: result.rowCount })
+    setWizardStep('mapping')
+    toast.success('文件解析成功', { description: `检测到 ${result.columns.length} 列、${result.rowCount} 行数据` })
   }
 
   const handleResetUpload = () => {
@@ -1148,7 +1157,7 @@ export default function BatchJobs() {
 
   const handleAutoMap = () => {
     const autoMappings = mappings.map((m) => {
-      const match = excelColumns.find(
+      const match = columns.find(
         (col) => col.includes(m.videoField.slice(0, 2)) || m.videoField.includes(col.slice(0, 2))
       )
       return { ...m, selectedColumn: match || '__none__' }
@@ -1162,41 +1171,80 @@ export default function BatchJobs() {
     setMappings(next)
   }
 
-  const handleSubmitBatch = () => {
-    const newJob: BatchJobDetail = {
-      id: activeJobs.length + 1,
-      name: `批量任务 #${activeJobs.length + 1}`,
-      status: 'processing',
-      progress: 0,
-      total: parsedRows.length || 5,
-      completed: 0,
-      failed: 0,
-      createdAt: new Date().toLocaleString('zh-CN'),
-      estimatedEnd: new Date(Date.now() + 3600000).toLocaleString('zh-CN'),
-      tasks: parsedRows.map((row, i) => ({
-        id: i + 1,
-        rowIndex: row.rowIndex,
-        name: row.商品名称 || `任务${i + 1}`,
-        description: row.商品描述 || '',
-        status: i === 0 ? 'processing' : 'queued',
-        progress: i === 0 ? 10 : 0,
-        duration: null,
-        createdAt: new Date().toLocaleTimeString('zh-CN'),
-        completedAt: null,
-      })),
-      config: {
-        avatarId: selectedAvatar,
-        voiceId: selectedVoice,
-        templateId: selectedTemplate,
-        scriptStyle: selectedScriptStyle,
-        speed,
-        background,
-        bgm,
-      },
+  const handleSubmitBatch = async () => {
+    if (!parsedRows.length) return
+    setIsSubmitting(true)
+    try {
+      const fieldMapping: Record<string, string> = {}
+      mappings.forEach((m) => {
+        if (m.selectedColumn && m.selectedColumn !== '__none__') {
+          fieldMapping[m.videoField] = m.selectedColumn
+        }
+      })
+      const defaultConfig: Record<string, unknown> = {
+        style: selectedScriptStyle,
+        industry: '餐饮美食',
+        duration: 30,
+      }
+      const request: BatchJobCreateRequest = {
+        name: `批量任务_${new Date().toLocaleString('zh-CN')}`,
+        source_file: uploadedFile?.name || '',
+        field_mapping: fieldMapping,
+        default_config: defaultConfig,
+        source_data: parsedRows,
+      }
+      const batch = await createBatchJob(request)
+      setWizardStep('submitted')
+      setActiveTab('monitor')
+      toast.success('批量任务创建成功', { description: `已创建 ${batch.total_jobs} 个视频任务` })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '未知错误'
+      toast.error('创建批量任务失败', { description: msg })
+    } finally {
+      setIsSubmitting(false)
     }
-    setActiveJobs((prev) => [newJob, ...prev])
-    setWizardStep('submitted')
-    setActiveTab('monitor')
+  }
+
+  /* ---------- Monitoring tab polling ---------- */
+  const [monitorBatches, setMonitorBatches] = useState<BatchJobItem[]>([])
+  const [loadingMonitor, setLoadingMonitor] = useState(false)
+
+  useEffect(() => {
+    if (activeTab !== 'monitor') return
+    let cancelled = false
+    const load = async () => {
+      setLoadingMonitor(true)
+      try {
+        const result = await listBatchJobs(1, 50)
+        if (!cancelled) setMonitorBatches(result.items)
+      } catch { /* ignore */ }
+      if (!cancelled) setLoadingMonitor(false)
+    }
+    load()
+    const interval = setInterval(load, 10000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [activeTab])
+
+  const handleCancelBatch = async (batchId: string) => {
+    try {
+      await cancelBatchJob(batchId)
+      toast.success('已取消')
+      const result = await listBatchJobs(1, 50)
+      setMonitorBatches(result.items)
+    } catch {
+      toast.error('取消失败')
+    }
+  }
+
+  const handleRetryBatch = async (batchId: string) => {
+    try {
+      await retryBatchJob(batchId)
+      toast.success('已重试')
+      const result = await listBatchJobs(1, 50)
+      setMonitorBatches(result.items)
+    } catch {
+      toast.error('重试失败')
+    }
   }
 
   const allBatchJobs: BatchJob[] = activeJobs.map((j) => ({
@@ -1272,6 +1320,8 @@ export default function BatchJobs() {
                 onAutoMap={handleAutoMap}
                 onBack={() => setWizardStep('upload')}
                 onNext={() => setWizardStep('config')}
+                columns={columns}
+                parsedRows={parsedRows}
               />
             )}
             {wizardStep === 'config' && (
@@ -1294,6 +1344,7 @@ export default function BatchJobs() {
                 taskCount={parsedRows.length || 5}
                 onBack={() => setWizardStep('mapping')}
                 onSubmit={handleSubmitBatch}
+                isSubmitting={isSubmitting}
               />
             )}
             {wizardStep === 'submitted' && (
@@ -1314,8 +1365,8 @@ export default function BatchJobs() {
                 </motion.div>
                 <h2 className="text-2xl font-bold text-neutral-900 mb-2">批量任务已提交</h2>
                 <p className="text-sm text-neutral-500 mb-8">
-                  正在生成 <span className="font-semibold">{parsedRows.length || 5}</span> 条视频，
-                  预计耗时约 {Math.ceil((parsedRows.length || 5) * 0.5)} 分钟
+                  正在生成 <span className="font-semibold">{rowCount || parsedRows.length || 5}</span> 条视频，
+                  预计耗时约 {Math.ceil((rowCount || parsedRows.length || 5) * 0.5)} 分钟
                 </p>
                 <div className="flex items-center justify-center gap-3">
                   <Button variant="ghost" onClick={handleResetUpload}>
@@ -1336,6 +1387,10 @@ export default function BatchJobs() {
 
         {/* Tab: Monitor */}
         <TabsContent value="monitor" className="space-y-6">
+          <div className="flex items-center justify-end gap-2 text-xs text-neutral-400">
+            {loadingMonitor && <Loader className="w-3 h-3 animate-spin" />}
+            {monitorBatches.length > 0 && <span>API 记录: {monitorBatches.length} 批次</span>}
+          </div>
           {activeJobs.filter((j) => j.status === 'processing' || j.status === 'pending').length === 0 ? (
             <motion.div
               variants={fadeUp}
@@ -1376,16 +1431,8 @@ export default function BatchJobs() {
                         prev.map((j) => (j.id === job.id ? { ...j, status: 'pending' as const } : j))
                       )
                     }}
-                    onCancel={() => {
-                      setActiveJobs((prev) => prev.filter((j) => j.id !== job.id))
-                    }}
-                    onRetry={() => {
-                      setActiveJobs((prev) =>
-                        prev.map((j) =>
-                          j.id === job.id ? { ...j, status: 'processing' as const, failed: 0 } : j
-                        )
-                      )
-                    }}
+                    onCancel={() => handleCancelBatch(String(job.id))}
+                    onRetry={() => handleRetryBatch(String(job.id))}
                     onDownload={() => {}}
                   />
                 ))}

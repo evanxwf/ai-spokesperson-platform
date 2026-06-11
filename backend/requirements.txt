@@ -20,6 +20,10 @@ celery[redis]==5.4.*
 # HTTP client
 httpx==0.28.*
 
+# Excel/CSV parsing
+openpyxl==3.1.*
+pandas==2.2.*
+
 # Retry and resilience
 tenacity==9.0.*
 

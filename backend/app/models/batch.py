@@ -56,6 +56,7 @@ class VideoJob(BaseModel):
 class BatchJobCreate(BaseModel):
     name: str = Field(..., description="批量任务名称")
     source_file: str = Field(..., description="Excel/CSV文件URL")
+    source_data: List[dict] = Field(default_factory=list, description="Parsed row data")
     field_mapping: dict = Field(default_factory=dict, description="字段映射")
     default_config: dict = Field(default_factory=dict, description="默认配置（TTS/数字人/模板）")
 
@@ -82,3 +83,11 @@ class BatchJob(BaseModel):
     completed_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+
+class FileParseResult(BaseModel):
+    """Result of parsing an uploaded Excel/CSV file."""
+    columns: List[str] = Field(..., description="Detected column headers")
+    preview_rows: List[dict] = Field(..., description="First 5 rows as dicts")
+    row_count: int = Field(..., description="Total data rows (excluding header)")
+    file_name: str = Field(..., description="Original file name")
