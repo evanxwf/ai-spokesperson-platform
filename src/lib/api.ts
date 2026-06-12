@@ -295,3 +295,121 @@ export function formatFileSize(bytes: number): string {
     if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
+
+// ---- Task types ----
+
+export interface TaskItem {
+    id: string;
+    name: string;
+    type: 'single' | 'batch';
+    batch_id: string | null;
+    batch_name: string | null;
+    status: string;
+    progress: number;
+    error_message: string | null;
+    final_video_url: string | null;
+    cover_image_url: string | null;
+    audio_url: string | null;
+    cost_total: number;
+    latency_ms: number | null;
+    created_at: string | null;
+    completed_at: string | null;
+}
+
+export interface TaskListResult {
+    items: TaskItem[];
+    total: number;
+    page: number;
+    limit: number;
+}
+
+export interface TaskDetail extends TaskItem {
+    script_config: Record<string, unknown>;
+    script_result: Record<string, unknown> | null;
+    tts_config: Record<string, unknown>;
+    avatar_config: Record<string, unknown>;
+    template_config: Record<string, unknown>;
+    avatar_video_url: string | null;
+    subtitle_url: string | null;
+    retry_count: number;
+    updated_at: string | null;
+}
+
+// ---- Task API functions ----
+
+export async function listTasks(
+    page = 1,
+    limit = 20,
+    status = '',
+    type = '',
+    search = '',
+): Promise<TaskListResult> {
+    const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+        sort: 'created_at_desc',
+    });
+    if (status) params.set('status', status);
+    if (type) params.set('type', type);
+    if (search) params.set('search', search);
+    const res = await fetch(`${API_BASE}/tasks?${params}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List tasks failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getTask(taskId: string): Promise<TaskDetail> {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get task failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function retryTask(taskId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/retry`, { method: 'POST' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Retry failed: ${res.status}`);
+    }
+}
+
+export async function cancelTask(taskId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/tasks/${taskId}/cancel`, { method: 'POST' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Cancel failed: ${res.status}`);
+    }
+}
+
+// ---- Task status helpers ----
+
+const PROCESSING_STATUSES = [
+    'queued', 'script_generating', 'tts_synthesizing',
+    'avatar_rendering', 'subtitle_generating', 'video_composing', 'retrying',
+];
+
+export function normalizeTaskStatus(status: string): 'pending' | 'processing' | 'completed' | 'failed' {
+    if (status === 'pending') return 'pending';
+    if (status === 'completed') return 'completed';
+    if (status === 'failed' || status === 'cancelled') return 'failed';
+    if (PROCESSING_STATUSES.includes(status)) return 'processing';
+    return 'pending';
+}
+
+export const taskStatusLabel: Record<string, string> = {
+    pending: '待处理',
+    queued: '排队中',
+    script_generating: '生成脚本',
+    tts_synthesizing: '合成语音',
+    avatar_rendering: '渲染数字人',
+    subtitle_generating: '生成字幕',
+    video_composing: '合成视频',
+    completed: '已完成',
+    failed: '失败',
+    cancelled: '已取消',
+    retrying: '重试中',
+};
