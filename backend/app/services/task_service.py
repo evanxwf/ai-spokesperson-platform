@@ -3,7 +3,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.db_models import VideoJob as VideoJobORM
@@ -62,7 +62,7 @@ class TaskService:
         # Search filter: match against product_name in script_config
         if search:
             base = base.where(
-                VideoJobORM.script_config["product_name"].astext.cast(str).ilike(f"%{search}%")
+                VideoJobORM.script_config["product_name"].astext.ilike(f"%{search}%")
             )
 
         # Count total
