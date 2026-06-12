@@ -7,6 +7,7 @@ import {
   Video,
   Layers,
   Image,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -19,6 +20,7 @@ const sidebarItems = [
   { to: '/video-creation', icon: Video, label: '视频制作' },
   { to: '/batch-jobs', icon: Layers, label: '批量生成' },
   { to: '/assets', icon: Image, label: '素材库' },
+  { to: '/task-center', icon: ClipboardList, label: '任务中心' },
 ]
 
 export default function Sidebar() {
