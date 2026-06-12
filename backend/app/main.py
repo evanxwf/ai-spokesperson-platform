@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.logging_config import RequestLoggingMiddleware, setup_logging
-from app.api import scripts, tts, avatars, videos, batches, assets
+from app.api import scripts, tts, avatars, videos, batches, assets, tasks
 
 setup_logging()
 logger = logging.getLogger("ai-spokesperson")
@@ -32,6 +32,15 @@ async def lifespan(app: FastAPI):
                 __import__("sqlalchemy").text("SELECT 1")
             )
         logger.info("Database connection OK")
+
+        from app.database import async_session
+        from app.services.task_service import TaskService
+        async with async_session() as db:
+            svc = TaskService(db)
+            n = await svc.seed_demo_data()
+            if n:
+                logger.info("Seeded %d demo tasks for development", n)
+
     except Exception as e:
         logger.error("Database connection failed: %s", e)
         raise
@@ -68,6 +77,7 @@ app.include_router(avatars.router, prefix="/api/v1")
 app.include_router(videos.router, prefix="/api/v1")
 app.include_router(batches.router, prefix="/api/v1")
 app.include_router(assets.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v1")
 
 
 # --- Health check ---
