@@ -26,8 +26,10 @@ async def lifespan(app: FastAPI):
     logger.info("Redis: %s", settings.REDIS_URL)
 
     from app.database import engine
+    from app.models.db_models import Base
     try:
         async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
             await conn.execute(
                 __import__("sqlalchemy").text("SELECT 1")
             )
@@ -35,11 +37,17 @@ async def lifespan(app: FastAPI):
 
         from app.database import async_session
         from app.services.task_service import TaskService
+        from app.services.avatar_service import AvatarService
         async with async_session() as db:
             svc = TaskService(db)
             n = await svc.seed_demo_data()
             if n:
                 logger.info("Seeded %d demo tasks for development", n)
+        async with async_session() as db:
+            avatar_svc = AvatarService(db)
+            n = await avatar_svc.seed_demo_avatars()
+            if n:
+                logger.info("Seeded %d demo avatars for development", n)
 
     except Exception as e:
         logger.error("Database connection failed: %s", e)

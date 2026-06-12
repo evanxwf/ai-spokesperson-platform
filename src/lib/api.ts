@@ -193,6 +193,92 @@ export async function retryBatchJob(batchId: string): Promise<void> {
     }
 }
 
+// ---- Avatar types ----
+
+export interface AvatarItem {
+    id: string;
+    name: string;
+    provider: string;
+    provider_avatar_id: string;
+    gender: string;
+    style: string;
+    age_range: string;
+    clothing: string;
+    description: string;
+    preview_image_url: string;
+    preview_video_url: string;
+    supported_languages: string[];
+    is_active: boolean;
+    usage_count: number;
+    cost_per_minute: number;
+    is_custom: boolean;
+    trained_by: string | null;
+    training_status: string | null;
+}
+
+export async function listAvatars(
+    provider?: string,
+    gender?: string,
+    style?: string,
+): Promise<AvatarItem[]> {
+    const params = new URLSearchParams();
+    if (provider) params.set('provider', provider);
+    if (gender) params.set('gender', gender);
+    if (style) params.set('style', style);
+    const query = params.toString();
+    const res = await fetch(`${API_BASE}/avatars${query ? '?' + query : ''}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List avatars failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getAvatar(avatarId: string): Promise<AvatarItem> {
+    const res = await fetch(`${API_BASE}/avatars/${avatarId}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get avatar failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export interface AvatarCreateRequest {
+    name: string;
+    gender: string;
+    style: string;
+    preview_image_url: string;
+    description?: string;
+    clothing?: string;
+    age_range?: string;
+    provider?: string;
+    provider_avatar_id?: string;
+    preview_video_url?: string;
+    supported_languages?: string[];
+    cost_per_minute?: number;
+}
+
+export async function createAvatar(request: AvatarCreateRequest): Promise<AvatarItem> {
+    const res = await fetch(`${API_BASE}/avatars`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Create avatar failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function deleteAvatar(avatarId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/avatars/${avatarId}`, { method: 'DELETE' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Delete avatar failed: ${res.status}`);
+    }
+}
+
 // ---- Asset types ----
 
 export type AssetCategory = 'avatar' | 'background' | 'product' | 'bgm' | 'sticker' | 'cover';

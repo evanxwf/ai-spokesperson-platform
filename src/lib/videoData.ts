@@ -117,7 +117,9 @@ export interface WizardState {
   selectedScriptId: string | null
 
   // Step 2: Avatar
-  selectedAvatarId: number | null
+  selectedAvatarId: string | null
+  selectedAvatarName: string
+  selectedAvatarPreviewUrl: string
 
   // Step 3: Voice
   selectedVoiceId: number
@@ -149,6 +151,8 @@ export const initialWizardState: WizardState = {
   selectedScriptId: null,
 
   selectedAvatarId: null,
+  selectedAvatarName: '',
+  selectedAvatarPreviewUrl: '',
 
   selectedVoiceId: 3,
   voiceSpeed: 1.0,

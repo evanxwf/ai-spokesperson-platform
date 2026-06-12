@@ -171,6 +171,46 @@ class BatchJob(Base):
     )
 
 
+class Avatar(Base):
+    """Digital human avatar catalog — see TECH_SPEC §4.4."""
+
+    __tablename__ = "avatars"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    name = Column(String(100), nullable=False)
+    provider = Column(String(20), nullable=False, default="builtin")
+    provider_avatar_id = Column(String(100), nullable=False, default="")
+    gender = Column(String(10), nullable=False)
+    style = Column(String(20), nullable=False)
+    age_range = Column(String(20), nullable=False, default="20-30")
+    clothing = Column(String(50), nullable=False, default="商务装")
+    description = Column(Text, default="")
+    preview_image_url = Column(Text, nullable=False)
+    preview_video_url = Column(Text, default="")
+    supported_languages = Column(JSONB, default=list)
+    is_active = Column(Boolean, default=True)
+    usage_count = Column(Integer, default=0)
+    cost_per_minute = Column(Float, default=0.0)
+    is_custom = Column(Boolean, default=False)
+    trained_by = Column(UUID(as_uuid=False), nullable=True)
+    training_status = Column(String(20), nullable=True)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "gender IN ('male','female')",
+            name="ck_avatars_gender",
+        ),
+        CheckConstraint(
+            "provider IN ('builtin','heygen','did','guiji','custom')",
+            name="ck_avatars_provider",
+        ),
+        Index("ix_avatars_active_style", "is_active", "style"),
+    )
+
+
 class Asset(Base):
     __tablename__ = "assets"
 

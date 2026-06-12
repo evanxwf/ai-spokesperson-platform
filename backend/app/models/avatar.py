@@ -19,6 +19,7 @@ class Avatar(BaseModel):
     preview_image_url: str
     preview_video_url: str
     supported_languages: List[str] = Field(default_factory=list)
+    description: str = ""
     is_active: bool = True
     usage_count: int = 0
     cost_per_minute: float = 0.0
@@ -42,3 +43,18 @@ class AvatarVideoResponse(BaseModel):
     progress: float = 0.0
     estimated_duration: float = 0.0
     cost: float = 0.0
+
+
+class AvatarCreateRequest(BaseModel):
+    name: str
+    provider: str = "custom"
+    provider_avatar_id: str = ""
+    gender: str  # male / female
+    style: str  # professional / casual / friendly / luxury
+    age_range: str = "20-30"
+    clothing: str = ""
+    description: str = ""
+    preview_image_url: str
+    preview_video_url: str = ""
+    supported_languages: list[str] = ["zh"]
+    cost_per_minute: float = 0.0

@@ -28,9 +28,12 @@ import {
   Flame,
   Clock as ClockIcon,
   ThumbsUp,
+  Plus,
+  Trash2,
+  FolderOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { avatars, videoTemplates } from '@/lib/mockData'
+import { videoTemplates } from '@/lib/mockData'
 import {
   voicePresets,
   emotionStyles,
@@ -42,8 +45,15 @@ import {
   initialWizardState,
 } from '@/lib/videoData'
 import type { WizardState } from '@/lib/videoData'
-import { getScriptHistory, flattenHistoryItem } from '@/lib/api'
-import type { HistoryDisplayItem } from '@/lib/api'
+import {
+  getScriptHistory,
+  flattenHistoryItem,
+  listAvatars,
+  createAvatar,
+  deleteAvatar,
+  listAssets,
+} from '@/lib/api'
+import type { HistoryDisplayItem, AvatarItem, AssetItem } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -492,33 +502,118 @@ function Step2Avatar({
   onNext: () => void
   onPrev: () => void
 }) {
-  const [previewAvatar, setPreviewAvatar] = useState<number | null>(null)
+  const [avatarList, setAvatarList] = useState<AvatarItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [previewAvatar, setPreviewAvatar] = useState<string | null>(null)
   const [filter, setFilter] = useState('全部')
+  const [showCreate, setShowCreate] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<AvatarItem | null>(null)
+
+  // Create form state
+  const [formName, setFormName] = useState('')
+  const [formGender, setFormGender] = useState('female')
+  const [formStyle, setFormStyle] = useState('professional')
+  const [formDesc, setFormDesc] = useState('')
+  const [formClothing, setFormClothing] = useState('')
+  const [formAge, setFormAge] = useState('20-30')
+  const [formImageUrl, setFormImageUrl] = useState('')
+  const [creating, setCreating] = useState(false)
+
+  // Asset picker
+  const [showAssetPicker, setShowAssetPicker] = useState(false)
+  const [assetList, setAssetList] = useState<AssetItem[]>([])
+  const [loadingAssets, setLoadingAssets] = useState(false)
+
+  const reloadAvatars = useCallback(async () => {
+    try {
+      const data = await listAvatars()
+      setAvatarList(data)
+    } catch { /* keep */ }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      try {
+        const data = await listAvatars()
+        if (!cancelled) setAvatarList(data)
+      } catch { /* keep empty list */ }
+      if (!cancelled) setLoading(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const filteredAvatars =
     filter === '全部'
-      ? avatars
-      : avatars.filter((a) => {
+      ? avatarList
+      : avatarList.filter((a) => {
           if (filter === '商务') return a.style === 'professional'
-          if (filter === '休闲') return a.style === 'casual'
-          if (filter === '亲和') return a.tags.includes('亲和') || a.description.includes('亲和')
+          if (filter === '亲和') return a.style === 'casual' || a.description.includes('亲和')
           if (filter === '权威') return a.style === 'professional'
           return true
         })
 
-  const avatarMap: Record<number, string> = {
-    1: '林小雅',
-    2: '陈志远',
-    3: '王甜甜',
-    4: '张大力',
-  }
-
   const styleMap: Record<string, string> = {
     professional: '商务',
     casual: '亲和',
+    friendly: '知性',
+    luxury: '高端',
   }
 
-  const previewData = previewAvatar ? avatars.find((a) => a.id === previewAvatar) : null
+  const previewData = previewAvatar ? avatarList.find((a) => a.id === previewAvatar) : null
+
+  const handleSelect = (avatar: AvatarItem) => {
+    update({
+      selectedAvatarId: avatar.id,
+      selectedAvatarName: avatar.name,
+      selectedAvatarPreviewUrl: avatar.preview_image_url,
+    })
+  }
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteAvatar(deleteTarget.id)
+      if (state.selectedAvatarId === deleteTarget.id) {
+        update({ selectedAvatarId: null, selectedAvatarName: '', selectedAvatarPreviewUrl: '' })
+      }
+      await reloadAvatars()
+    } catch { /* ignore */ }
+    setDeleteTarget(null)
+  }
+
+  const openAssetPicker = async () => {
+    setShowAssetPicker(true)
+    setLoadingAssets(true)
+    try {
+      const result = await listAssets(1, 50, undefined, 'image')
+      setAssetList(result.items)
+    } catch { /* keep empty */ }
+    setLoadingAssets(false)
+  }
+
+  const handleCreate = async () => {
+    if (!formName.trim() || !formImageUrl.trim()) return
+    setCreating(true)
+    try {
+      await createAvatar({
+        name: formName.trim(),
+        gender: formGender,
+        style: formStyle,
+        preview_image_url: formImageUrl.trim(),
+        description: formDesc.trim(),
+        clothing: formClothing.trim(),
+        age_range: formAge,
+      })
+      await reloadAvatars()
+      // Reset form
+      setFormName(''); setFormDesc(''); setFormClothing(''); setFormImageUrl('')
+      setShowCreate(false)
+    } catch { /* ignore */ }
+    setCreating(false)
+  }
 
   return (
     <motion.div
@@ -531,101 +626,128 @@ function Step2Avatar({
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-[22px] font-semibold text-neutral-900">选择AI数字人</h3>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="h-9 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 outline-none"
-          >
-            <option value="全部">全部</option>
-            <option value="商务">商务</option>
-            <option value="休闲">休闲</option>
-            <option value="亲和">亲和</option>
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="h-9 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 outline-none"
+            >
+              <option value="全部">全部</option>
+              <option value="商务">商务</option>
+              <option value="亲和">亲和</option>
+              <option value="权威">权威</option>
+            </select>
+            <Button
+              size="sm"
+              onClick={() => setShowCreate(true)}
+              className="bg-gradient-brand text-white hover:brightness-110 h-9 px-3"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              新增数字人
+            </Button>
+          </div>
         </div>
 
         {/* Avatar Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-          {filteredAvatars.map((avatar, idx) => (
-            <motion.div
-              key={avatar.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{
-                delay: idx * 0.08,
-                duration: 0.4,
-                ease: [0.34, 1.56, 0.64, 1] as [number, number, number, number],
-              }}
-              onClick={() => update({ selectedAvatarId: avatar.id })}
-              className={cn(
-                'relative cursor-pointer rounded-xl overflow-hidden group transition-all duration-300',
-                state.selectedAvatarId === avatar.id
-                  ? 'ring-[3px] ring-primary-500 shadow-card-gradient'
-                  : 'hover:shadow-card-hover hover:-translate-y-1',
-              )}
-            >
-              {/* Selected Checkmark */}
-              {state.selectedAvatarId === avatar.id && (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                  className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </motion.div>
-              )}
-
-              {/* Image */}
-              <div className="aspect-square overflow-hidden">
-                <img
-                  src={avatar.preview}
-                  alt={avatar.name}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setPreviewAvatar(avatar.id)
-                    }}
-                    className="bg-white/90 hover:bg-white text-neutral-900"
+        {loading ? (
+          <div className="text-center py-12 text-neutral-400">
+            <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
+            加载中...
+          </div>
+        ) : filteredAvatars.length === 0 ? (
+          <div className="text-center py-12 text-neutral-400">暂无可用数字人</div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+            {filteredAvatars.map((avatar, idx) => (
+              <motion.div
+                key={avatar.id}
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  delay: idx * 0.08,
+                  duration: 0.4,
+                  ease: [0.34, 1.56, 0.64, 1] as [number, number, number, number],
+                }}
+                onClick={() => handleSelect(avatar)}
+                className={cn(
+                  'relative cursor-pointer rounded-xl overflow-hidden group transition-all duration-300',
+                  state.selectedAvatarId === avatar.id
+                    ? 'ring-[3px] ring-primary-500 shadow-card-gradient'
+                    : 'hover:shadow-card-hover hover:-translate-y-1',
+                )}
+              >
+                {/* Selected Checkmark */}
+                {state.selectedAvatarId === avatar.id && (
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                    className="absolute top-2 left-2 z-10 w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center"
                   >
-                    <Play className="w-3.5 h-3.5 mr-1" />
-                    预览
-                  </Button>
-                </div>
-              </div>
+                    <Check className="w-3.5 h-3.5" />
+                  </motion.div>
+                )}
 
-              {/* Info */}
-              <div className="p-3 text-center">
-                <p className="text-sm font-semibold text-neutral-900">
-                  {avatarMap[avatar.id] || avatar.name}
-                </p>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-600 text-[11px] mt-1">
-                  {styleMap[avatar.style] || avatar.style}
-                </span>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+                {/* Delete button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setDeleteTarget(avatar)
+                  }}
+                  className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+
+                {/* Image */}
+                <div className="aspect-square overflow-hidden">
+                  <img
+                    src={avatar.preview_image_url}
+                    alt={avatar.name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  {/* Hover Overlay */}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center pointer-events-none">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setPreviewAvatar(avatar.id)
+                      }}
+                      className="bg-white/90 hover:bg-white text-neutral-900 pointer-events-auto"
+                    >
+                      <Play className="w-3.5 h-3.5 mr-1" />
+                      预览
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Info */}
+                <div className="p-3 text-center">
+                  <p className="text-sm font-semibold text-neutral-900">{avatar.name}</p>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-600 text-[11px] mt-1">
+                    {styleMap[avatar.style] || avatar.style}
+                    {avatar.is_custom && ' · 自定义'}
+                  </span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
 
         {/* Preview Modal */}
         <Dialog open={!!previewAvatar} onOpenChange={() => setPreviewAvatar(null)}>
           <DialogContent className="sm:max-w-[480px]">
             <DialogHeader>
               <DialogTitle>数字人预览</DialogTitle>
-              <DialogDescription>
-                {previewData && (avatarMap[previewData.id] || previewData.name)}
-              </DialogDescription>
+              <DialogDescription>{previewData?.name}</DialogDescription>
             </DialogHeader>
             {previewData && (
               <div className="space-y-4">
                 <div className="aspect-square rounded-xl overflow-hidden">
                   <img
-                    src={previewData.preview}
+                    src={previewData.preview_image_url}
                     alt={previewData.name}
                     className="w-full h-full object-cover"
                   />
@@ -640,7 +762,7 @@ function Step2Avatar({
               {previewData && (
                 <Button
                   onClick={() => {
-                    update({ selectedAvatarId: previewData.id })
+                    handleSelect(previewData)
                     setPreviewAvatar(null)
                   }}
                   className="bg-gradient-brand text-white hover:brightness-110"
@@ -648,6 +770,186 @@ function Step2Avatar({
                   选择此数字人
                 </Button>
               )}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle>确认删除</DialogTitle>
+              <DialogDescription>
+                确定要删除数字人「{deleteTarget?.name}」吗？此操作不可撤销。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>取消</Button>
+              <Button onClick={handleDelete} className="bg-red-500 text-white hover:bg-red-600">
+                确认删除
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Create Avatar Modal */}
+        <Dialog open={showCreate} onOpenChange={setShowCreate}>
+          <DialogContent className="sm:max-w-[520px] max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>新增数字人</DialogTitle>
+              <DialogDescription>创建一个自定义数字人，可从素材库选择头像</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              {/* Name */}
+              <div>
+                <label className="text-sm font-medium text-neutral-700">名称 *</label>
+                <Input
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  placeholder="例如：小明-商务"
+                  className="mt-1"
+                />
+              </div>
+              {/* Gender + Style */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium text-neutral-700">性别</label>
+                  <select
+                    value={formGender}
+                    onChange={(e) => setFormGender(e.target.value)}
+                    className="mt-1 w-full h-9 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 outline-none"
+                  >
+                    <option value="female">女</option>
+                    <option value="male">男</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-neutral-700">风格</label>
+                  <select
+                    value={formStyle}
+                    onChange={(e) => setFormStyle(e.target.value)}
+                    className="mt-1 w-full h-9 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 outline-none"
+                  >
+                    <option value="professional">商务</option>
+                    <option value="casual">亲和</option>
+                    <option value="friendly">知性</option>
+                    <option value="luxury">高端</option>
+                  </select>
+                </div>
+              </div>
+              {/* Age + Clothing */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-medium text-neutral-700">年龄段</label>
+                  <select
+                    value={formAge}
+                    onChange={(e) => setFormAge(e.target.value)}
+                    className="mt-1 w-full h-9 px-3 rounded-md border border-neutral-300 text-sm bg-white focus:border-primary-500 outline-none"
+                  >
+                    <option value="20-30">20-30</option>
+                    <option value="30-40">30-40</option>
+                    <option value="40-50">40-50</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-neutral-700">着装</label>
+                  <Input
+                    value={formClothing}
+                    onChange={(e) => setFormClothing(e.target.value)}
+                    placeholder="例如：商务套装"
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              {/* Description */}
+              <div>
+                <label className="text-sm font-medium text-neutral-700">描述</label>
+                <Input
+                  value={formDesc}
+                  onChange={(e) => setFormDesc(e.target.value)}
+                  placeholder="例如：专业干练，适合商务场景"
+                  className="mt-1"
+                />
+              </div>
+              {/* Preview Image */}
+              <div>
+                <label className="text-sm font-medium text-neutral-700">头像图片 *</label>
+                <div className="flex gap-2 mt-1">
+                  <Input
+                    value={formImageUrl}
+                    onChange={(e) => setFormImageUrl(e.target.value)}
+                    placeholder="输入图片URL或从素材库选择"
+                    className="flex-1"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={openAssetPicker}
+                    className="flex-shrink-0"
+                  >
+                    <FolderOpen className="w-4 h-4 mr-1" />
+                    素材库
+                  </Button>
+                </div>
+                {formImageUrl && (
+                  <img
+                    src={formImageUrl}
+                    alt="预览"
+                    className="mt-2 w-20 h-20 rounded-lg object-cover border border-neutral-200"
+                  />
+                )}
+              </div>
+              {/* Asset Picker */}
+              {showAssetPicker && (
+                <div className="border border-neutral-200 rounded-lg p-3">
+                  <p className="text-sm font-medium text-neutral-700 mb-2">素材库 — 图片</p>
+                  {loadingAssets ? (
+                    <div className="text-center py-4 text-neutral-400 text-sm">
+                      <Loader2 className="w-4 h-4 animate-spin inline-block mr-1" />
+                      加载中...
+                    </div>
+                  ) : assetList.length === 0 ? (
+                    <p className="text-sm text-neutral-400 text-center py-4">
+                      暂无图片素材，请先到素材库上传
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-4 gap-2 max-h-[200px] overflow-y-auto">
+                      {assetList.map((asset) => (
+                        <button
+                          key={asset.id}
+                          onClick={() => {
+                            setFormImageUrl(asset.url)
+                            setShowAssetPicker(false)
+                          }}
+                          className={cn(
+                            'relative aspect-square rounded-lg overflow-hidden border-2 transition-all',
+                            formImageUrl === asset.url
+                              ? 'border-primary-500'
+                              : 'border-transparent hover:border-primary-300',
+                          )}
+                        >
+                          <img
+                            src={asset.thumbnail_url || asset.url}
+                            alt={asset.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <DialogFooter className="mt-4">
+              <Button variant="ghost" onClick={() => setShowCreate(false)}>取消</Button>
+              <Button
+                onClick={handleCreate}
+                disabled={!formName.trim() || !formImageUrl.trim() || creating}
+                className="bg-gradient-brand text-white hover:brightness-110 disabled:opacity-40"
+              >
+                {creating && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
+                创建数字人
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -1341,18 +1643,10 @@ function Step5Preview({
   const [showError, setShowError] = useState(false)
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const avatarData = avatars.find((a) => a.id === state.selectedAvatarId)
   const templateData = videoTemplates.find((t) => t.id === state.selectedTemplateId)
   const voiceData = voicePresets.find((v) => v.id === state.selectedVoiceId)
   const bgmData = bgmOptions.find((b) => b.id === state.selectedBgmId)
   const bgData = backgroundOptions.find((b) => b.id === state.selectedBackgroundId)
-
-  const avatarNames: Record<number, string> = {
-    1: '林小雅',
-    2: '陈志远',
-    3: '王甜甜',
-    4: '张大力',
-  }
 
   const handleGenerate = () => {
     setIsGenerating(true)
@@ -1471,15 +1765,17 @@ function Step5Preview({
                   <User className="w-4 h-4 text-neutral-400 flex-shrink-0" />
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-neutral-500">数字人</span>
-                    {avatarData && (
+                    {state.selectedAvatarId && (
                       <>
-                        <img
-                          src={avatarData.preview}
-                          alt={avatarData.name}
-                          className="w-5 h-5 rounded-full object-cover"
-                        />
+                        {state.selectedAvatarPreviewUrl && (
+                          <img
+                            src={state.selectedAvatarPreviewUrl}
+                            alt={state.selectedAvatarName}
+                            className="w-5 h-5 rounded-full object-cover"
+                          />
+                        )}
                         <span className="text-sm text-neutral-900">
-                          {avatarNames[avatarData.id] || avatarData.name}
+                          {state.selectedAvatarName}
                         </span>
                       </>
                     )}
@@ -1673,16 +1969,18 @@ function Step5Preview({
             <div className="flex flex-col items-center">
               {/* Video Placeholder */}
               <div className="relative w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden bg-gradient-to-b from-primary-800 to-primary-900 shadow-card-dark">
-                {avatarData && (
+                {state.selectedAvatarId && (
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="text-center p-6">
-                      <img
-                        src={avatarData.preview}
-                        alt={avatarData.name}
-                        className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-3 border-white/20"
-                      />
+                      {state.selectedAvatarPreviewUrl && (
+                        <img
+                          src={state.selectedAvatarPreviewUrl}
+                          alt={state.selectedAvatarName}
+                          className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-3 border-white/20"
+                        />
+                      )}
                       <p className="text-white text-sm font-medium">
-                        {avatarNames[avatarData.id] || avatarData.name}
+                        {state.selectedAvatarName}
                       </p>
                       <p className="text-white/60 text-xs mt-2 line-clamp-3">
                         {state.scriptContent.slice(0, 60)}...
