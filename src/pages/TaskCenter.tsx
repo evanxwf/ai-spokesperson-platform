@@ -93,7 +93,7 @@ const statusFilterTabs = [
 ] as const
 
 const typeFilters = [
-    { key: '', label: '全部类型' },
+    { key: 'all', label: '全部类型' },
     { key: 'single', label: '单条生成' },
     { key: 'batch', label: '批量生成' },
 ] as const
@@ -216,16 +216,18 @@ export default function TaskCenter() {
     const [loading, setLoading] = useState(true)
     const [page, setPage] = useState(1)
     const [statusFilter, setStatusFilter] = useState('')
-    const [typeFilter, setTypeFilter] = useState('')
-    const [search, setSearch] = useState('')
+    const [typeFilter, setTypeFilter] = useState('all')
     const [searchInput, setSearchInput] = useState('')
+    const [search, setSearch] = useState('')
     const [previewTask, setPreviewTask] = useState<TaskItem | null>(null)
     const [previewOpen, setPreviewOpen] = useState(false)
 
     const fetchTasks = useCallback(async () => {
         setLoading(true)
         try {
-            const result = await listTasks(page, 20, statusFilter, typeFilter, search)
+            const apiStatus = statusFilter
+            const apiType = typeFilter === 'all' ? '' : typeFilter
+            const result = await listTasks(page, 20, apiStatus, apiType, search)
             setData(result)
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : '加载任务列表失败'
@@ -280,12 +282,12 @@ export default function TaskCenter() {
         if (e.key === 'Enter') handleSearch()
     }
 
-    // Compute stats
+    const items = data?.items ?? []
     const stats = {
         all: data?.total || 0,
-        processing: data?.items.filter((t) => normalizeTaskStatus(t.status) === 'processing').length || 0,
-        completed: data?.items.filter((t) => normalizeTaskStatus(t.status) === 'completed').length || 0,
-        failed: data?.items.filter((t) => normalizeTaskStatus(t.status) === 'failed').length || 0,
+        processing: items.filter((t) => normalizeTaskStatus(t.status) === 'processing').length,
+        completed: items.filter((t) => normalizeTaskStatus(t.status) === 'completed').length,
+        failed: items.filter((t) => normalizeTaskStatus(t.status) === 'failed').length,
     }
 
     const totalPages = Math.max(1, Math.ceil((data?.total || 0) / 20))
@@ -293,13 +295,8 @@ export default function TaskCenter() {
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
             {/* Page header */}
-            <motion.div
-                variants={fadeUp}
-                initial="hidden"
-                animate="visible"
-                custom={0}
-                className="flex items-center gap-3"
-            >
+            <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={0}
+                className="flex items-center gap-3">
                 <div className="p-2 bg-purple-50 rounded-lg">
                     <ClipboardList className="w-6 h-6 text-accent-purple" />
                 </div>
@@ -312,35 +309,21 @@ export default function TaskCenter() {
             </motion.div>
 
             {/* Stats cards */}
-            <motion.div
-                variants={staggerContainer}
-                initial="hidden"
-                animate="visible"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-            >
+            <motion.div variants={staggerContainer} initial="hidden" animate="visible"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                    { label: '全部任务', value: stats.all, color: 'text-neutral-900', bg: 'bg-white' },
-                    { label: '进行中', value: stats.processing, color: 'text-blue-600', bg: 'bg-blue-50' },
-                    { label: '已完成', value: stats.completed, color: 'text-green-600', bg: 'bg-green-50' },
-                    { label: '失败', value: stats.failed, color: 'text-red-600', bg: 'bg-red-50' },
+                    { label: '全部任务', value: stats.all, color: 'text-neutral-900' },
+                    { label: '进行中', value: stats.processing, color: 'text-blue-600' },
+                    { label: '已完成', value: stats.completed, color: 'text-green-600' },
+                    { label: '失败', value: stats.failed, color: 'text-red-600' },
                 ].map((item, i) => (
                     <motion.div key={item.label} variants={fadeUp} custom={i + 1}>
                         <Card className="border-0 shadow-sm">
                             <CardContent className="p-5">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-sm text-neutral-500">{item.label}</p>
-                                        <p className={`text-3xl font-bold mt-1 ${item.color}`}>
-                                            <CountUp end={item.value} duration={1} separator="," />
-                                        </p>
-                                    </div>
-                                    <div className={`w-10 h-10 rounded-full ${item.bg} flex items-center justify-center`}>
-                                        {item.label === '全部任务' && <ClipboardList className={`w-5 h-5 ${item.color}`} />}
-                                        {item.label === '进行中' && <Loader2 className={`w-5 h-5 ${item.color} animate-spin`} />}
-                                        {item.label === '已完成' && <CheckCircle2 className={`w-5 h-5 ${item.color}`} />}
-                                        {item.label === '失败' && <XCircle className={`w-5 h-5 ${item.color}`} />}
-                                    </div>
-                                </div>
+                                <p className="text-sm text-neutral-500">{item.label}</p>
+                                <p className={`text-3xl font-bold mt-1 ${item.color}`}>
+                                    <CountUp end={item.value} duration={1} />
+                                </p>
                             </CardContent>
                         </Card>
                     </motion.div>
@@ -348,44 +331,26 @@ export default function TaskCenter() {
             </motion.div>
 
             {/* Filters */}
-            <motion.div
-                variants={fadeUp}
-                initial="hidden"
-                animate="visible"
-                custom={2}
-                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-            >
-                {/* Status tabs */}
+            <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={2}
+                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex gap-1 bg-neutral-100 rounded-lg p-1">
                     {statusFilterTabs.map((tab) => (
                         <button
                             key={tab.key}
-                            onClick={() => {
-                                setStatusFilter(tab.key)
-                                setPage(1)
-                            }}
-                            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                                statusFilter === tab.key
-                                    ? 'bg-white text-neutral-900 shadow-sm font-medium'
-                                    : 'text-neutral-500 hover:text-neutral-700'
-                            }`}
+                            onClick={() => { setStatusFilter(tab.key); setPage(1) }}
+                            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${statusFilter === tab.key ? 'bg-white text-neutral-900 shadow-sm font-medium' : 'text-neutral-500 hover:text-neutral-700'}`}
                         >
                             {tab.label}
                         </button>
                     ))}
                 </div>
-
-                {/* Search + type filter */}
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                     <div className="relative flex-1 sm:w-64">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                        <Input
-                            placeholder="搜索任务名称..."
-                            value={searchInput}
+                        <Input placeholder="搜索任务名称..." value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
                             onKeyDown={handleSearchKeyDown}
-                            className="pl-9 pr-8 h-9 text-sm"
-                        />
+                            className="pl-9 pr-8 h-9 text-sm" />
                         {searchInput && (
                             <button
                                 onClick={() => { setSearchInput(''); setSearch(''); setPage(1) }}
@@ -395,63 +360,31 @@ export default function TaskCenter() {
                             </button>
                         )}
                     </div>
-                    <Select
-                        value={typeFilter}
-                        onValueChange={(v) => { setTypeFilter(v); setPage(1) }}
-                    >
-                        <SelectTrigger className="w-28 h-9 text-sm">
-                            <SelectValue placeholder="类型" />
-                        </SelectTrigger>
+                    <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(1) }}>
+                        <SelectTrigger className="w-28 h-9 text-sm"><SelectValue placeholder="类型" /></SelectTrigger>
                         <SelectContent>
-                            {typeFilters.map((f) => (
-                                <SelectItem key={f.key} value={f.key}>
-                                    {f.label}
-                                </SelectItem>
-                            ))}
+                            {typeFilters.map((f) => (<SelectItem key={f.key} value={f.key}>{f.label}</SelectItem>))}
                         </SelectContent>
                     </Select>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={fetchTasks}
-                        disabled={loading}
-                        className="h-9"
-                    >
+                    <Button variant="outline" size="sm" onClick={fetchTasks} disabled={loading} className="h-9">
                         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     </Button>
                 </div>
             </motion.div>
 
             {/* Task table */}
-            <motion.div
-                variants={fadeUp}
-                initial="hidden"
-                animate="visible"
-                custom={3}
-            >
+            <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3}>
                 <Card className="border-0 shadow-sm">
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-neutral-50 hover:bg-neutral-50">
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
-                                        任务名称
-                                    </TableHead>
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-24">
-                                        类型
-                                    </TableHead>
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-40">
-                                        状态
-                                    </TableHead>
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-32">
-                                        创建时间
-                                    </TableHead>
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-20">
-                                        耗时
-                                    </TableHead>
-                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-32">
-                                        操作
-                                    </TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">任务名称</TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-24">类型</TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-40">状态</TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-32">创建时间</TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-20">耗时</TableHead>
+                                    <TableHead className="text-xs font-semibold text-neutral-500 uppercase tracking-wider w-32">操作</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -465,7 +398,7 @@ export default function TaskCenter() {
                                             ))}
                                         </TableRow>
                                     ))
-                                ) : data?.items.length === 0 ? (
+                                ) : !data || data.items.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={6} className="text-center py-12">
                                             <div className="flex flex-col items-center gap-2 text-neutral-400">
@@ -475,20 +408,14 @@ export default function TaskCenter() {
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    data?.items.map((task) => {
+                                    data.items.map((task) => {
                                         const normalized = normalizeTaskStatus(task.status)
                                         return (
                                             <TableRow key={task.id} className="group">
                                                 <TableCell>
                                                     <div className="flex flex-col">
-                                                        <span className="font-medium text-neutral-900 text-sm">
-                                                            {task.name}
-                                                        </span>
-                                                        {task.batch_name && (
-                                                            <span className="text-xs text-neutral-400">
-                                                                {task.batch_name}
-                                                            </span>
-                                                        )}
+                                                        <span className="font-medium text-neutral-900 text-sm">{task.name}</span>
+                                                        {task.batch_name && <span className="text-xs text-neutral-400">{task.batch_name}</span>}
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
@@ -499,18 +426,11 @@ export default function TaskCenter() {
                                                 <TableCell>
                                                     <div className="flex flex-col gap-1 min-w-0">
                                                         <StatusBadge status={task.status} />
-                                                        {normalized === 'processing' && (
-                                                            <Progress
-                                                                value={task.progress}
-                                                                className="h-1.5 w-full max-w-32"
-                                                            />
-                                                        )}
+                                                        {normalized === 'processing' && <Progress value={task.progress} className="h-1.5 w-full max-w-32" />}
                                                         {normalized === 'failed' && task.error_message && (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <span className="text-xs text-red-500 truncate cursor-help">
-                                                                        {task.error_message}
-                                                                    </span>
+                                                                    <span className="text-xs text-red-500 truncate cursor-help">{task.error_message}</span>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent>
                                                                     <p className="max-w-xs text-xs">{task.error_message}</p>
@@ -519,26 +439,15 @@ export default function TaskCenter() {
                                                         )}
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="text-sm text-neutral-500">
-                                                    {formatRelativeTime(task.created_at)}
-                                                </TableCell>
-                                                <TableCell className="text-sm text-neutral-500">
-                                                    {formatDuration(task.latency_ms)}
-                                                </TableCell>
+                                                <TableCell className="text-sm text-neutral-500">{formatRelativeTime(task.created_at)}</TableCell>
+                                                <TableCell className="text-sm text-neutral-500">{formatDuration(task.latency_ms)}</TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center gap-1">
                                                         {(normalized === 'completed' || normalized === 'processing') && (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        className="h-8 w-8"
-                                                                        onClick={() => {
-                                                                            setPreviewTask(task)
-                                                                            setPreviewOpen(true)
-                                                                        }}
-                                                                    >
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8"
+                                                                        onClick={() => { setPreviewTask(task); setPreviewOpen(true) }}>
                                                                         <Eye className="w-4 h-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -548,14 +457,8 @@ export default function TaskCenter() {
                                                         {normalized === 'completed' && (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        className="h-8 w-8"
-                                                                        onClick={() =>
-                                                                            toast.info('下载功能：视频文件暂为mock数据')
-                                                                        }
-                                                                    >
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8"
+                                                                        onClick={() => toast.info('下载功能：视频文件暂为mock数据')}>
                                                                         <Download className="w-4 h-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -565,12 +468,8 @@ export default function TaskCenter() {
                                                         {normalized === 'failed' && (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        className="h-8 w-8 text-amber-600"
-                                                                        onClick={() => handleRetry(task.id)}
-                                                                    >
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600"
+                                                                        onClick={() => handleRetry(task.id)}>
                                                                         <RefreshCw className="w-4 h-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -580,12 +479,8 @@ export default function TaskCenter() {
                                                         {(normalized === 'pending' || normalized === 'processing') && (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
-                                                                        className="h-8 w-8 text-red-500"
-                                                                        onClick={() => handleCancel(task.id)}
-                                                                    >
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500"
+                                                                        onClick={() => handleCancel(task.id)}>
                                                                         <X className="w-4 h-4" />
                                                                     </Button>
                                                                 </TooltipTrigger>
@@ -605,34 +500,20 @@ export default function TaskCenter() {
                     {/* Pagination */}
                     {totalPages > 1 && (
                         <div className="flex items-center justify-between px-6 py-4 border-t border-neutral-100">
-                            <p className="text-sm text-neutral-500">
-                                共 {data?.total || 0} 条任务
-                            </p>
+                            <p className="text-sm text-neutral-500">共 {data?.total || 0} 条任务</p>
                             <Pagination>
                                 <PaginationContent>
                                     <PaginationItem>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setPage(Math.max(1, page - 1))}
-                                            disabled={page <= 1}
-                                        >
-                                            <ChevronLeft className="w-4 h-4 mr-1" />
-                                            上一页
+                                        <Button variant="outline" size="sm"
+                                            onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>
+                                            <ChevronLeft className="w-4 h-4 mr-1" />上一页
                                         </Button>
                                     </PaginationItem>
-                                    <span className="px-4 text-sm text-neutral-500">
-                                        {page} / {totalPages}
-                                    </span>
+                                    <span className="px-4 text-sm text-neutral-500">{page} / {totalPages}</span>
                                     <PaginationItem>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setPage(Math.min(totalPages, page + 1))}
-                                            disabled={page >= totalPages}
-                                        >
-                                            下一页
-                                            <ChevronRight className="w-4 h-4 ml-1" />
+                                        <Button variant="outline" size="sm"
+                                            onClick={() => setPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages}>
+                                            下一页<ChevronRight className="w-4 h-4 ml-1" />
                                         </Button>
                                     </PaginationItem>
                                 </PaginationContent>
@@ -643,11 +524,7 @@ export default function TaskCenter() {
             </motion.div>
 
             {/* Preview dialog */}
-            <PreviewDialog
-                open={previewOpen}
-                onClose={() => setPreviewOpen(false)}
-                task={previewTask}
-            />
+            <PreviewDialog open={previewOpen} onClose={() => setPreviewOpen(false)} task={previewTask} />
         </div>
     )
 }
