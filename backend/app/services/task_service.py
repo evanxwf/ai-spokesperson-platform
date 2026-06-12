@@ -166,9 +166,9 @@ class TaskService:
             {"name": "火锅双人套餐推广", "status": "completed", "progress": 100, "type": "single", "delay": 0},
             {"name": "618家电专场-空调", "status": "completed", "progress": 100, "type": "batch", "delay": 1},
             {"name": "新品奶茶上市", "status": "completed", "progress": 100, "type": "single", "delay": 2},
-            {"name": "美容仪使用教程", "status": "processing", "progress": 75, "type": "single", "delay": 3},
-            {"name": "618家电专场-冰箱", "status": "processing", "progress": 45, "type": "batch", "delay": 4},
-            {"name": "房产中介获客视频", "status": "processing", "progress": 20, "type": "single", "delay": 5},
+            {"name": "美容仪使用教程", "status": "video_composing", "progress": 75, "type": "single", "delay": 3},
+            {"name": "618家电专场-冰箱", "status": "video_composing", "progress": 45, "type": "batch", "delay": 4},
+            {"name": "房产中介获客视频", "status": "video_composing", "progress": 20, "type": "single", "delay": 5},
             {"name": "618家电专场-洗衣机", "status": "pending", "progress": 0, "type": "batch", "delay": 6},
             {"name": "生鲜配送周卡", "status": "pending", "progress": 0, "type": "single", "delay": 7},
             {"name": "英语培训体验课", "status": "pending", "progress": 0, "type": "single", "delay": 8},
@@ -182,7 +182,7 @@ class TaskService:
             {"name": "企业财税服务", "status": "completed", "progress": 100, "type": "batch", "delay": 16},
             {"name": "室内设计咨询", "status": "pending", "progress": 0, "type": "single", "delay": 17},
             {"name": "汽车保养套餐", "status": "completed", "progress": 100, "type": "single", "delay": 18},
-            {"name": "家电清洗服务", "status": "processing", "progress": 55, "type": "single", "delay": 19},
+            {"name": "家电清洗服务", "status": "video_composing", "progress": 55, "type": "single", "delay": 19},
         ]
 
         count = 0
