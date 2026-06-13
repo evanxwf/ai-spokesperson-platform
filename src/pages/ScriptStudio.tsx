@@ -45,6 +45,7 @@ import {
 import type { GeneratedScript, GeneratedTitle } from '@/lib/scriptData'
 import { generateScript as apiGenerateScript } from '@/lib/api'
 import type { ScriptGenerateResponse } from '@/lib/api'
+import LinkExtractTab from '@/components/LinkExtractTab'
 
 /* ─── icon map ─── */
 const styleIconMap: Record<string, React.ElementType> = {
@@ -120,6 +121,8 @@ export default function ScriptStudio() {
 
   /* ─ copy feedback ─ */
   const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const [activeTab, setActiveTab] = useState<'generate' | 'extract'>('generate')
 
   /* ─ validation ─ */
   const canGenerate = selectedIndustry && selectedStyle && productInfo.trim().length > 5
@@ -284,9 +287,30 @@ export default function ScriptStudio() {
           <h1 className="text-[40px] font-bold text-neutral-900 leading-tight tracking-tight">
             AI脚本工作室
           </h1>
-          <p className="text-base text-neutral-500 mt-1">
-            输入商品或门店信息，AI自动生成多版本口播脚本
-          </p>
+          <div className="flex gap-1 mt-3 bg-neutral-100 rounded-xl p-1 w-fit">
+            <button
+              onClick={() => setActiveTab('generate')}
+              className={cn(
+                'px-4 py-2 text-sm font-medium rounded-lg transition-all',
+                activeTab === 'generate'
+                  ? 'bg-white text-[#9B8EC4] shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-700',
+              )}
+            >
+              AI 脚本生成
+            </button>
+            <button
+              onClick={() => setActiveTab('extract')}
+              className={cn(
+                'px-4 py-2 text-sm font-medium rounded-lg transition-all',
+                activeTab === 'extract'
+                  ? 'bg-white text-[#9B8EC4] shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-700',
+              )}
+            >
+              链接提取
+            </button>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <button className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors">
@@ -301,7 +325,8 @@ export default function ScriptStudio() {
       </motion.div>
 
       {/* ═══════════ TWO-PANEL LAYOUT ═══════════ */}
-      <div className="flex flex-col lg:flex-row gap-6">
+      {activeTab === 'generate' ? (
+        <div className="flex flex-col lg:flex-row gap-6">
         {/* ─── INPUT PANEL (Left, 40%) ─── */}
         <motion.div
           className="w-full lg:w-[40%] flex-shrink-0"
@@ -867,77 +892,81 @@ export default function ScriptStudio() {
           </div>
         </motion.div>
       </div>
+      ) : (
+        <LinkExtractTab />
+      )}
 
-      {/* ═══════════ TEMPLATE LIBRARY ═══════════ */}
-      <motion.div
-        className="mt-8"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={fadeUp}
-        custom={0}
-      >
-        <div className="bg-white rounded-2xl p-6 shadow-card border border-neutral-200/60">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
-            <h2 className="text-[28px] font-bold text-neutral-900">脚本模板库</h2>
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                <input
-                  type="text"
-                  value={templateSearch}
-                  onChange={(e) => setTemplateSearch(e.target.value)}
-                  placeholder="搜索模板"
-                  className="h-10 pl-9 pr-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all w-56"
-                />
+      {activeTab === 'generate' && (
+        <motion.div
+          className="mt-8"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          variants={fadeUp}
+          custom={0}
+        >
+          <div className="bg-white rounded-2xl p-6 shadow-card border border-neutral-200/60">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+              <h2 className="text-[28px] font-bold text-neutral-900">脚本模板库</h2>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <input
+                    type="text"
+                    value={templateSearch}
+                    onChange={(e) => setTemplateSearch(e.target.value)}
+                    placeholder="搜索模板"
+                    className="h-10 pl-9 pr-4 bg-[#f8fafc] border border-[#e2e8f0] rounded-lg text-sm text-neutral-700 placeholder:text-neutral-400 focus:outline-none focus:border-[#7CB8F5] focus:ring-[3px] focus:ring-[rgba(124,184,245,0.15)] transition-all w-56"
+                  />
+                </div>
+                <button className="text-sm font-medium text-[#7CB8F5] hover:text-[#9B8EC4] transition-colors">
+                  查看全部 →
+                </button>
               </div>
-              <button className="text-sm font-medium text-[#7CB8F5] hover:text-[#9B8EC4] transition-colors">
-                查看全部 →
-              </button>
             </div>
-          </div>
 
-          {/* Template Grid */}
-          <motion.div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            {filteredTemplates.map((tmpl) => {
-              const IconComp = templateIconMap[tmpl.icon] || Wand2
-              return (
-                <motion.div
-                  key={tmpl.id}
-                  variants={staggerItem}
-                  whileHover={{ y: -4, transition: { duration: 0.25 } }}
-                  className="group bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-5 hover:shadow-card-hover hover:border-[#cbd5e1] transition-all cursor-pointer"
-                  onClick={() => handleApplyTemplate(tmpl.id)}
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-brand flex items-center justify-center">
-                      <IconComp className="w-5 h-5 text-white" />
+            {/* Template Grid */}
+            <motion.div
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+            >
+              {filteredTemplates.map((tmpl) => {
+                const IconComp = templateIconMap[tmpl.icon] || Wand2
+                return (
+                  <motion.div
+                    key={tmpl.id}
+                    variants={staggerItem}
+                    whileHover={{ y: -4, transition: { duration: 0.25 } }}
+                    className="group bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-5 hover:shadow-card-hover hover:border-[#cbd5e1] transition-all cursor-pointer"
+                    onClick={() => handleApplyTemplate(tmpl.id)}
+                  >
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-brand flex items-center justify-center">
+                        <IconComp className="w-5 h-5 text-white" />
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-[#f1f5f9] text-[#64748b] text-xs font-medium">
+                        {tmpl.category}
+                      </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-md bg-[#f1f5f9] text-[#64748b] text-xs font-medium">
-                      {tmpl.category}
-                    </span>
-                  </div>
-                  <h4 className="text-sm font-semibold text-neutral-900 mb-1">{tmpl.name}</h4>
-                  <p className="text-xs text-neutral-500 mb-3 line-clamp-2">{tmpl.description}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-400">{tmpl.usageCount}次使用</span>
-                    <span className="text-xs font-medium text-[#7CB8F5] opacity-0 group-hover:opacity-100 transition-opacity">
-                      使用模板 →
-                    </span>
-                  </div>
-                </motion.div>
-              )
-            })}
-          </motion.div>
-        </div>
-      </motion.div>
+                    <h4 className="text-sm font-semibold text-neutral-900 mb-1">{tmpl.name}</h4>
+                    <p className="text-xs text-neutral-500 mb-3 line-clamp-2">{tmpl.description}</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-neutral-400">{tmpl.usageCount}次使用</span>
+                      <span className="text-xs font-medium text-[#7CB8F5] opacity-0 group-hover:opacity-100 transition-opacity">
+                        使用模板 →
+                      </span>
+                    </div>
+                  </motion.div>
+                )
+              })}
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
     </div>
   )
 }
