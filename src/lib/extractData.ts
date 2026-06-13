@@ -131,11 +131,11 @@ export function isValidDouyinUrl(url: string): boolean {
     return DOUYIN_LINK_PATTERNS.some((p) => p.test(url));
 }
 
-// Style options for rewrite (reuse from scriptData)
+// Style options for rewrite mode target_style selector
 export const rewriteStyles = [
-    { id: 'grass', name: '种草型', label: '种草型' },
-    { id: 'acquire', name: '获客型', label: '获客型' },
-    { id: 'convert', name: '成交型', label: '成交型' },
-    { id: 'knowledge', name: '知识型', label: '知识型' },
-    { id: 'franchise', name: '招商型', label: '招商型' },
+    { id: 'grass', name: '种草型' },
+    { id: 'acquire', name: '获客型' },
+    { id: 'convert', name: '成交型' },
+    { id: 'knowledge', name: '知识型' },
+    { id: 'franchise', name: '招商型' },
 ];
