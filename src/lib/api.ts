@@ -617,6 +617,85 @@ export async function deleteTemplate(templateId: string): Promise<void> {
     }
 }
 
+// ---- Video Create (wizard → pipeline) types ----
+
+export interface WizardBackground {
+    type: 'image' | 'video' | 'color';
+    url?: string;
+    color?: string;
+}
+
+export interface WizardPauseConfig {
+    punctuation: boolean;
+    paragraph: boolean;
+}
+
+export interface VideoCreateRequest {
+    script_content: string;
+    script_title: string;
+    avatar_id: string;
+    avatar_name: string;
+    voice_id: string;
+    voice_name: string;
+    voice_provider: string;
+    voice_speed: number;
+    voice_pitch: number;
+    emotion_style: string;
+    pause_config: WizardPauseConfig;
+    template_id: string;
+    template_name: string;
+    template_title: string;
+    template_subtitle: string;
+    template_primary_color: string;
+    background: WizardBackground;
+    bgm_url?: string;
+    bgm_name?: string;
+    sticker_ids: number[];
+}
+
+export interface VideoCreateResponse {
+    id: string;
+    status: string;
+    message: string;
+}
+
+export interface VideoTaskStatus {
+    id: string;
+    status: string;
+    progress: number;
+    audio_url: string | null;
+    avatar_video_url: string | null;
+    subtitle_url: string | null;
+    final_video_url: string | null;
+    cover_image_url: string | null;
+    error_message: string | null;
+    cost_total: number;
+    created_at: string | null;
+    completed_at: string | null;
+}
+
+export async function createVideoTask(request: VideoCreateRequest): Promise<VideoCreateResponse> {
+    const res = await fetch(`${API_BASE}/videos/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Create video task failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getVideoTaskStatus(taskId: string): Promise<VideoTaskStatus> {
+    const res = await fetch(`${API_BASE}/videos/${taskId}/status`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get task status failed: ${res.status}`);
+    }
+    return res.json();
+}
+
 // ---- Video Compose types ----
 
 export interface AvatarLayer {

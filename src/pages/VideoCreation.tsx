@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check,
@@ -51,6 +51,8 @@ import {
   getTTSVoices,
   synthesizeTTS,
   listTemplates,
+  createVideoTask,
+  getVideoTaskStatus,
   API_BASE,
 } from '@/lib/api'
 import type {
@@ -59,6 +61,7 @@ import type {
   AssetItem,
   TTSVoice,
   TemplateItem,
+  VideoTaskStatus,
 } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
@@ -1980,76 +1983,122 @@ function Step5Preview({
   const [genComplete, setGenComplete] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [showError, setShowError] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Map backend pipeline status to wizard step index (0-5)
+  const statusToStep: Record<string, number> = {
+    pending: 0,
+    queued: 0,
+    script_generating: 1,
+    tts_synthesizing: 2,
+    avatar_rendering: 3,
+    subtitle_generating: 4,
+    video_composing: 5,
+    completed: 5,
+  }
 
   const handleGenerate = async () => {
     setIsGenerating(true)
     setShowError(false)
+    setErrorMessage('')
     setProgress(0)
     setCurrentGenStep(0)
     setGenComplete(false)
     update({ generationStatus: 'generating' })
 
-    // Step 1: 准备脚本 — already done
-    setCurrentGenStep(1)
-
     try {
-      // Step 2: 合成配音 — real TTS API call
-      setProgress(10)
-      const ttsResult = await synthesizeTTS({
-        text: state.scriptContent,
+      // Create video task on backend → pipeline starts in background
+      const result = await createVideoTask({
+        script_content: state.scriptContent,
+        script_title: state.scriptTitle,
+        avatar_id: state.selectedAvatarId!,
+        avatar_name: state.selectedAvatarName,
         voice_id: state.selectedVoiceId!,
-        provider: state.selectedVoiceProvider || undefined,
-        speed: state.voiceSpeed,
-        pitch: state.voicePitch,
-        emotion: state.emotionStyle,
+        voice_name: state.selectedVoiceName,
+        voice_provider: state.selectedVoiceProvider || 'mock',
+        voice_speed: state.voiceSpeed,
+        voice_pitch: state.voicePitch,
+        emotion_style: state.emotionStyle,
         pause_config: {
           punctuation: state.pauseAtPunctuation,
           paragraph: state.pauseAtParagraph,
         },
+        template_id: state.selectedTemplateId || '',
+        template_name: state.selectedTemplateName,
+        template_title: state.templateTitle,
+        template_subtitle: state.templateSubtitle,
+        template_primary_color: state.templatePrimaryColor,
+        background: {
+          type: state.backgroundTab,
+          url: state.selectedBackgroundUrl || undefined,
+          color: state.selectedColor || undefined,
+        },
+        bgm_url: state.selectedBgmUrl || undefined,
+        bgm_name: state.selectedBgmName || undefined,
+        sticker_ids: state.stickersEnabled,
       })
 
-      setProgress(40)
-      setCurrentGenStep(2)
-      console.log('TTS completed:', ttsResult.audio_url, 'duration:', ttsResult.duration)
+      const taskId = result.id
+      setCurrentGenStep(1)
+      setProgress(5)
 
-      // Steps 3-5: 数字人口播 + 字幕 + 合成 — simulated
-      // (AI model integration handled by another colleague)
-      const simulateStep = (step: number, progressTarget: number, delayMs: number) =>
-        new Promise<void>((resolve) => {
-          const start = progress
-          const range = progressTarget - start
-          const interval = setInterval(() => {
-            setProgress((prev) => {
-              const next = prev + range * 0.08
-              return next >= progressTarget ? progressTarget : next
-            })
-          }, delayMs / 30)
-          setTimeout(() => {
-            clearInterval(interval)
-            setProgress(progressTarget)
-            setCurrentGenStep(step)
-            resolve()
-          }, delayMs)
-        })
+      // Poll for status updates every 2 seconds
+      pollRef.current = setInterval(async () => {
+        try {
+          const status: VideoTaskStatus = await getVideoTaskStatus(taskId)
 
-      await simulateStep(3, 65, 800)
-      await simulateStep(4, 85, 700)
-      await simulateStep(5, 100, 600)
+          setProgress(status.progress)
+          const step = statusToStep[status.status] ?? 0
+          setCurrentGenStep(step)
 
-      setGenComplete(true)
-      setIsGenerating(false)
-      update({ generationStatus: 'completed' })
+          if (status.status === 'completed') {
+            // Done
+            if (pollRef.current) clearInterval(pollRef.current)
+            pollRef.current = null
+            setIsGenerating(false)
+            setGenComplete(true)
+            setProgress(100)
+            setCurrentGenStep(5)
+            update({ generationStatus: 'completed' })
+          } else if (status.status === 'failed') {
+            // Failed
+            if (pollRef.current) clearInterval(pollRef.current)
+            pollRef.current = null
+            setIsGenerating(false)
+            setShowError(true)
+            setErrorMessage(status.error_message || '视频生成失败，请重试')
+            update({ generationStatus: 'failed' })
+          }
+          // Else: still processing, next poll will update
+        } catch (pollErr) {
+          console.error('Poll error:', pollErr)
+          // Don't stop on transient poll errors
+        }
+      }, 2000)
     } catch (err: unknown) {
       setIsGenerating(false)
       const msg = err instanceof Error ? err.message : '未知错误'
       console.error('Video generation failed:', msg)
       setShowError(true)
+      setErrorMessage(msg)
       update({ generationStatus: 'failed' })
     }
   }
 
+  // Cleanup polling on unmount
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current)
+        pollRef.current = null
+      }
+    }
+  }, [])
+
   const handleRetry = () => {
     setShowError(false)
+    setErrorMessage('')
     handleGenerate()
   }
 
@@ -2287,7 +2336,7 @@ function Step5Preview({
           </div>
           <div className="text-center">
             <h4 className="text-lg font-semibold text-error">视频生成失败</h4>
-            <p className="text-sm text-neutral-500 mt-1">配音服务暂时不可用，请稍后重试</p>
+            <p className="text-sm text-neutral-500 mt-1">{errorMessage || '服务暂时不可用，请稍后重试'}</p>
           </div>
           <div className="flex gap-3">
             <Button variant="ghost" onClick={() => setShowError(false)}>

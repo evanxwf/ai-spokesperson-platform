@@ -4,11 +4,34 @@ See TECH_SPEC §6 and §11.1.
 """
 
 from fastapi import APIRouter
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
-from app.models.video import VideoCompositionConfig, VideoComposeResponse
+from app.models.video import (
+    VideoCompositionConfig,
+    VideoComposeResponse,
+    VideoCreateRequest,
+    VideoCreateResponse,
+)
+from app.services.video_service import VideoService
 
 router = APIRouter(tags=["videos"])
+
+
+@router.post("/videos/create", response_model=VideoCreateResponse)
+async def create_video(request: VideoCreateRequest):
+    """Create a video generation job from the wizard and start the pipeline."""
+    svc = VideoService()
+    return await svc.create_and_run(request)
+
+
+@router.get("/videos/{video_id}/status")
+async def get_video_status(video_id: str):
+    """Poll the status and progress of a video generation job."""
+    svc = VideoService()
+    try:
+        return await svc.get_status(video_id)
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=404)
 
 
 @router.post("/videos/compose", response_model=VideoComposeResponse)
