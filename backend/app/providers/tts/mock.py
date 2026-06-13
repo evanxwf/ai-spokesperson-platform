@@ -111,7 +111,7 @@ class MockTTS(TTSProvider):
                 gender=info["gender"],
                 style=info["style"],
                 language=info["language"],
-                preview_url=None,
+                preview_url=f"/api/v1/static/voices/{vid}.mp3",
             )
             for vid, info in self.VOICE_MAP.items()
             if info["language"] == language

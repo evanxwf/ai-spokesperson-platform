@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.logging_config import RequestLoggingMiddleware, setup_logging
@@ -92,3 +93,9 @@ app.include_router(tasks.router, prefix="/api/v1")
 @app.get("/health")
 async def health_check():
     return JSONResponse({"status": "ok", "version": settings.APP_VERSION})
+
+# --- Static files (mounted last to avoid route conflicts) ---
+import os
+_static_dir = os.path.join(os.path.dirname(__file__), "static")
+if os.path.isdir(_static_dir):
+    app.mount("/api/v1/static", StaticFiles(directory=_static_dir), name="static")

@@ -1029,6 +1029,21 @@ function Step3Voice({
     }
 
     setPlayingVoice(voice.id)
+
+    // Use pre-generated sample file if available, otherwise synthesize on the fly
+    const audioUrl = voice.preview_url
+      ? `${API_BASE}/static/voices/${voice.id}.mp3`
+      : null
+
+    if (audioUrl) {
+      const audio = new Audio(audioUrl)
+      audio.onended = () => setPlayingVoice(null)
+      audio.onerror = () => setPlayingVoice(null)
+      setAudioElement(audio)
+      audio.play()
+      return
+    }
+
     try {
       const result = await synthesizeTTS({
         voice_id: voice.id,
