@@ -64,8 +64,8 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
     # --- Video Processing ---
-    FFMPEG_PATH: str = "ffmpeg"
-    FFPROBE_PATH: str = "ffprobe"
+    FFMPEG_PATH: str = "C:/Users/xuwf/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.1-full_build/bin/ffmpeg.exe"
+    FFPROBE_PATH: str = "C:/Users/xuwf/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.1-full_build/bin/ffprobe.exe"
 
     # --- CORS ---
     CORS_ORIGINS: str = "http://localhost:18888,http://127.0.0.1:18888"

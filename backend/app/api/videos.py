@@ -3,9 +3,13 @@ Video composition API routes.
 See TECH_SPEC §6 and §11.1.
 """
 
-from fastapi import APIRouter
-from fastapi.responses import JSONResponse, StreamingResponse
+import os
 
+from fastapi import APIRouter
+from fastapi.responses import FileResponse, JSONResponse
+
+from app.database import async_session
+from app.models.db_models import VideoJob as VideoJobORM
 from app.models.video import (
     VideoCompositionConfig,
     VideoComposeResponse,
@@ -13,6 +17,7 @@ from app.models.video import (
     VideoCreateResponse,
 )
 from app.services.video_service import VideoService
+from sqlalchemy import select
 
 router = APIRouter(tags=["videos"])
 
@@ -41,9 +46,47 @@ async def compose_video(config: VideoCompositionConfig):
 
 @router.get("/videos/item/{video_id}", response_model=VideoComposeResponse)
 async def get_video(video_id: str):
-    raise NotImplementedError
+    async with async_session() as db:
+        result = await db.execute(
+            select(VideoJobORM).where(VideoJobORM.id == video_id)
+        )
+        job = result.scalar_one_or_none()
+        if not job or not job.final_video_url:
+            return JSONResponse({"detail": "Video not found"}, status_code=404)
+        return VideoComposeResponse(
+            id=job.id,
+            status=job.status,
+            video_url=job.final_video_url,
+            progress=job.progress or 100.0,
+        )
 
 
 @router.get("/videos/item/{video_id}/download")
 async def download_video(video_id: str):
-    raise NotImplementedError
+    async with async_session() as db:
+        result = await db.execute(
+            select(VideoJobORM).where(VideoJobORM.id == video_id)
+        )
+        job = result.scalar_one_or_none()
+        if not job or not job.final_video_url:
+            return JSONResponse({"detail": "Video not found"}, status_code=404)
+
+        # Map URL path to local file path
+        url_path = job.final_video_url
+        if url_path.startswith("/api/v1/static/"):
+            rel = url_path[len("/api/v1/static/"):]
+            _static_dir = os.path.join(os.path.dirname(__file__), "..", "static")
+            file_path = os.path.join(_static_dir, rel)
+        else:
+            return JSONResponse({"detail": "Invalid video URL"}, status_code=500)
+
+        if not os.path.isfile(file_path):
+            return JSONResponse({"detail": "Video file not found on disk"}, status_code=404)
+
+        filename = f"{job.id}.mp4"
+        return FileResponse(
+            file_path,
+            media_type="video/mp4",
+            filename=filename,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )

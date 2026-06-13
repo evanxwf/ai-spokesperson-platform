@@ -15,6 +15,7 @@ from app.models.db_models import VideoJob as VideoJobORM
 from app.models.video import VideoCreateRequest, VideoCreateResponse
 from app.models.tts import TTSSynthesizeRequest
 from app.services.tts_service import TTSService
+from app.services.compose_service import ComposeService
 
 logger = logging.getLogger("ai-spokesperson")
 _DEFAULT_USER_ID = "67e2fb3e-33f0-40e8-a250-05b44551224f"
@@ -142,6 +143,7 @@ class VideoService:
                 emotion=request.emotion_style,
                 pause_config=request.pause_config.model_dump(),
             ))
+            tts_audio_id = tts_result.id
 
             await self._update_status(
                 job_id, "tts_synthesizing", 40,
@@ -164,15 +166,29 @@ class VideoService:
             await self._update_status(job_id, "subtitle_generating", 85)
             logger.info("[%s] Step 4/5: Subtitle generation stub complete", job_id)
 
-            # Step 5: Video composition (STUB — FFmpeg by another colleague)
+            # Step 5: Video composition (FFmpeg)
             await self._update_status(job_id, "video_composing", 90)
-            logger.info("[%s] Step 5/5: Video composition (stub — pending FFmpeg implementation)", job_id)
-            await asyncio.sleep(0.5)
-            await self._update_status(job_id, "video_composing", 100)
+            logger.info("[%s] Step 5/5: Starting FFmpeg video composition", job_id)
+
+            audio_bytes = await tts_service.get_audio(tts_audio_id)
+            compose_svc = ComposeService()
+            final_url = await compose_svc.compose(
+                job_id=job_id,
+                audio_bytes=audio_bytes,
+                title=request.script_title or request.template_title or "AI 口播视频",
+                body=request.script_content,
+                bg_color=request.template_primary_color or "#1a1a2e",
+            )
+
+            await self._update_status(
+                job_id, "video_composing", 100,
+                final_video_url=final_url,
+            )
+            logger.info("[%s] Step 5/5: Video composition complete", job_id)
 
             # Mark completed
             await self._update_status(job_id, "completed", 100, completed=True)
-            logger.info("[%s] Pipeline complete", job_id)
+            logger.info("[%s] Pipeline complete → %s", job_id, final_url)
 
         except Exception as exc:
             logger.error("[%s] Pipeline failed: %s", job_id, exc)
@@ -188,6 +204,7 @@ class VideoService:
         status: str,
         progress: float,
         audio_url: str | None = None,
+        final_video_url: str | None = None,
         cost: float = 0.0,
         error: str | None = None,
         completed: bool = False,
@@ -208,6 +225,8 @@ class VideoService:
 
             if audio_url:
                 job.audio_url = audio_url
+            if final_video_url:
+                job.final_video_url = final_video_url
             if cost:
                 job.cost_total = (job.cost_total or 0.0) + cost
             if error:
