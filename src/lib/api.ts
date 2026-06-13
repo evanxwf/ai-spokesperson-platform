@@ -781,3 +781,54 @@ export const taskStatusLabel: Record<string, string> = {
     cancelled: '已取消',
     retrying: '重试中',
 };
+
+// ---- Dashboard types ----
+
+export interface DashboardStats {
+    monthlyVideos: number;
+    monthlyTrend: number;
+    remainingQuota: number;
+    totalQuota: number;
+    activeTaskCount: number;
+    pendingTaskCount: number;
+    avatarCount: number;
+    assetCount: number;
+    templateCount: number;
+}
+
+export interface TrendItem {
+    date: string;
+    count: number;
+}
+
+// ---- Dashboard API functions ----
+
+const MOCK_DASHBOARD_STATS: DashboardStats = {
+    monthlyVideos: 47,
+    monthlyTrend: 12,
+    remainingQuota: 53,
+    totalQuota: 100,
+    activeTaskCount: 3,
+    pendingTaskCount: 2,
+    avatarCount: 8,
+    assetCount: 24,
+    templateCount: 6,
+};
+
+export async function getDashboardStats(): Promise<DashboardStats> {
+    return { ...MOCK_DASHBOARD_STATS };
+}
+
+const MOCK_TREND_DATA: TrendItem[] = [
+    { date: '06/07', count: 5 },
+    { date: '06/08', count: 8 },
+    { date: '06/09', count: 12 },
+    { date: '06/10', count: 6 },
+    { date: '06/11', count: 9 },
+    { date: '06/12', count: 4 },
+    { date: '06/13', count: 3 },
+];
+
+export async function getActivityTrend(_days?: number): Promise<TrendItem[]> {
+    return [...MOCK_TREND_DATA];
+}
