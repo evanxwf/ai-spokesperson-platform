@@ -1,0 +1,99 @@
+<h2>前端设计：ScriptStudio 集成</h2>
+<p class="subtitle">在脚本工作室新增"链接提取"作为文案来源之一</p>
+
+<div class="section">
+  <h3>ScriptStudio 页面结构</h3>
+  <div class="mockup">
+    <div class="mockup-header">ScriptStudio — 新增第二个 Tab</div>
+    <div class="mockup-body" style="padding: 0;">
+      <!-- Tab bar -->
+      <div style="display:flex; border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
+        <div style="padding: 12px 20px; font-weight: 600; color: #64748b; border-bottom: 2px solid transparent;">AI 脚本生成</div>
+        <div style="padding: 12px 20px; font-weight: 600; color: #0f172a; border-bottom: 2px solid #3b82f6; background: white;">链接提取</div>
+      </div>
+      <div style="padding: 24px;">
+        <!-- Step 1: URL Input -->
+        <div style="margin-bottom: 20px;">
+          <div class="label">步骤 1 — 粘贴抖音链接</div>
+          <div style="display:flex; gap: 12px; margin-top: 8px;">
+            <input class="mock-input" placeholder="https://v.douyin.com/xxxxx/" style="flex:1; padding: 12px;">
+            <button class="mock-button" style="background: #3b82f6; color: white; padding: 12px 24px;">提取文案</button>
+          </div>
+        </div>
+        <!-- Step 2: Extracted Content -->
+        <div style="margin-bottom: 20px;">
+          <div class="label">步骤 2 — 提取结果</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px;">
+            <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:4px;">视频标题</div>
+              <div style="font-size:14px;">xxx新款夏季连衣裙测评</div>
+            </div>
+            <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:4px;">话题标签</div>
+              <div style="font-size:14px;color:#3b82f6;">#连衣裙 #夏季穿搭 #显瘦</div>
+            </div>
+            <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:4px;">口播文案 (ASR)</div>
+              <div style="font-size:14px;line-height:1.6;">姐妹们，今天给大家安利一款夏季必备连衣裙，这件真的绝了...</div>
+            </div>
+            <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+              <div style="font-size:12px;color:#64748b;margin-bottom:4px;">字幕文本 (OCR)</div>
+              <div style="font-size:14px;line-height:1.6;">新款连衣裙测评 | 显瘦遮肉 | 百搭不挑人</div>
+            </div>
+          </div>
+        </div>
+        <!-- Step 3: Rewrite -->
+        <div>
+          <div class="label">步骤 3 — 改写文案</div>
+          <div style="display:flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+            <button class="mock-button" style="padding: 8px 16px; background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; border-radius: 6px;">换风格重写</button>
+            <button class="mock-button" style="padding: 8px 16px; background: white; border: 1px solid #e2e8f0; border-radius: 6px;">去重改写</button>
+            <button class="mock-button" style="padding: 8px 16px; background: white; border: 1px solid #e2e8f0; border-radius: 6px;">自由扩写</button>
+            <button class="mock-button" style="padding: 8px 16px; background: white; border: 1px solid #e2e8f0; border-radius: 6px;">提取卖点</button>
+          </div>
+          <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
+            <span style="font-size: 13px; color: #64748b;">目标风格:</span>
+            <select style="padding: 6px 12px; border:1px solid #e2e8f0; border-radius: 4px;">
+              <option>种草型</option><option>获客型</option><option>成交型</option><option>知识型</option>
+            </select>
+            <span style="font-size: 13px; color: #64748b;">生成数量:</span>
+            <select style="padding: 6px 12px; border:1px solid #e2e8f0; border-radius: 4px;">
+              <option>3 个版本</option><option>1 个版本</option><option>5 个版本</option>
+            </select>
+            <button class="mock-button" style="background: #10b981; color: white; padding: 8px 20px; border-radius: 6px; margin-left: auto;">开始改写</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>交互状态</h3>
+  <div class="cards">
+    <div class="card">
+      <div class="card-body">
+        <h3>提取中</h3>
+        <p>展示 loading 动画 + 文案"正在提取文案，预计需要 5-10 秒..."</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>提取失败</h3>
+        <p>明确提示错误原因（链接无效/不支持/API超时），提供重试按钮</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>改写中</h3>
+        <p>逐版本流式展示改写结果，每个版本生成后立即显示</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>改写完成</h3>
+        <p>多版本卡片展示，用户可收藏、复制、或直接用于视频制作</p>
+      </div>
+    </div>
+  </div>
+</div>

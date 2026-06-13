@@ -1,0 +1,100 @@
+<h2>后端 API 设计</h2>
+<p class="subtitle">新增两个端点：文案提取 + 文案改写</p>
+
+<div class="section">
+  <h3>1. 文案提取 — POST /api/v1/scripts/extract</h3>
+  <div class="mockup">
+    <div class="mockup-header">Request / Response</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8; padding: 16px;">
+<strong>Request:</strong>
+<pre style="background:#1e293b;color:#e2e8f0;padding:12px;border-radius:6px;">{
+  "url": "https://v.douyin.com/xxxxx/"
+}</pre>
+
+<strong>Response:</strong>
+<pre style="background:#1e293b;color:#e2e8f0;padding:12px;border-radius:6px;">{
+  "id": "ext_abc123",
+  "source_url": "https://v.douyin.com/xxxxx/",
+  "source_platform": "douyin",
+  "video_info": {
+    "title": "视频标题",
+    "description": "发布文案",
+    "hashtags": ["#标签1", "#标签2"],
+    "duration": 35.2,
+    "cover_url": "https://..."
+  },
+  "voiceover_text": "ASR 口播语音转文字全文...",
+  "subtitle_text": "OCR 识别的字幕文本...",
+  "extracted_at": "2026-06-13T10:30:00Z"
+}</pre>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. 文案改写 — POST /api/v1/scripts/rewrite</h3>
+  <div class="mockup">
+    <div class="mockup-header">Request / Response</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8; padding: 16px;">
+<strong>Request:</strong>
+<pre style="background:#1e293b;color:#e2e8f0;padding:12px;border-radius:6px;">{
+  "source_text": "原始口播文案全文...",
+  "mode": "style_switch",           // style_switch | dedup | expand | extract_sell
+  "target_style": "获客型",          // 仅 style_switch 需要
+  "industry": "餐饮美食",            // 可选，辅助 LLM 理解上下文
+  "version_count": 3                // 生成几个版本
+}</pre>
+
+<strong>Response:</strong>
+<pre style="background:#1e293b;color:#e2e8f0;padding:12px;border-radius:6px;">{
+  "id": "rew_xyz789",
+  "scripts": [
+    {
+      "version": "A",
+      "title": "改写后的标题",
+      "hook": "前3秒Hook",
+      "body": "改写后的口播正文",
+      "cta": "行动号召",
+      "word_count": 120
+    }
+  ],
+  "titles": ["标题1", "标题2", "标题3"],
+  "cover_text": "封面文案",
+  "hashtags": ["#新标签1"],
+  "cost": 0.012,
+  "latency_ms": 3200
+}</pre>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4 种改写模式</h3>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr style="background:#f1f5f9;">
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">mode</th>
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">说明</th>
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">LLM 处理逻辑</th>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;"><code>style_switch</code></td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">换风格重写</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">保留核心信息，套用目标风格的语调/结构</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;"><code>dedup</code></td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">去重改写</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">保留原意，换表达方式、句式、关键词，降低查重</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;"><code>expand</code></td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">自由扩写</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">提取核心卖点，自由发挥创作全新脚本</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;"><code>extract_sell</code></td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">提取卖点后扩写</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">先提取结构化卖点，再按选定风格生成脚本</td>
+    </tr>
+  </table>
+</div>

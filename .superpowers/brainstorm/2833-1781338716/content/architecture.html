@@ -1,0 +1,57 @@
+<h2>整体架构：文案提取 → 改写</h2>
+<p class="subtitle">用户粘贴抖音链接，平台通过极致了API获取文案，LLM进行多模式改写</p>
+
+<div class="section">
+  <h3>核心流程</h3>
+  <div class="mockup">
+    <div class="mockup-header">数据流: 抖音链接 → 结构化文案 → 改写脚本</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 2; padding: 20px;">
+      <div style="background: #e8f4f8; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+        <strong>1.</strong> 用户粘贴抖音链接<br>
+        <span style="color:#666;">https://v.douyin.com/xxxxx/</span>
+      </div>
+      <div style="text-align: center; color: #999; margin: 4px 0;">↓</div>
+      <div style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+        <strong>2.</strong> 后端调用 <strong>极致了数据 API</strong><br>
+        <span style="color:#666;">获取: 口播ASR文案 + 字幕OCR + 标题 + 话题标签</span>
+      </div>
+      <div style="text-align: center; color: #999; margin: 4px 0;">↓</div>
+      <div style="background: #e8f4f8; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+        <strong>3.</strong> 返回结构化数据展示给用户<br>
+        <span style="color:#666;">标题 | 口播文案 | 字幕文本 | 话题标签 | 原始视频信息</span>
+      </div>
+      <div style="text-align: center; color: #999; margin: 4px 0;">↓</div>
+      <div style="background: #dcfce7; padding: 10px; border-radius: 6px; margin-bottom: 12px;">
+        <strong>4.</strong> 用户选择改写模式 → <strong>LLM 改写</strong><br>
+        <span style="color:#666;">换风格 / 去重改写 / 自由扩写 / 提取卖点</span>
+      </div>
+      <div style="text-align: center; color: #999; margin: 4px 0;">↓</div>
+      <div style="background: #e8f4f8; padding: 10px; border-radius: 6px;">
+        <strong>5.</strong> 改写结果进入脚本列表<br>
+        <span style="color:#666;">可直接用于 TTS → 数字人口播 → 视频合成</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-body">
+      <h3>前端改动</h3>
+      <p>ScriptStudio 新增"链接提取"Tab，包含链接输入 → 提取结果展示 → 改写模式选择 → 改写结果展示</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <h3>后端新增 API</h3>
+      <p><code>POST /api/v1/scripts/extract</code> — 调极致了获取文案<br>
+      <code>POST /api/v1/scripts/rewrite</code> — LLM 改写</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <h3>改写引擎</h3>
+      <p>复用现有 LLM 脚本生成架构（DeepSeek），构建改写专用 Prompt 模板，支持 4 种改写模式</p>
+    </div>
+  </div>
+</div>

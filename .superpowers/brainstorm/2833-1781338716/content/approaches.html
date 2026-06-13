@@ -1,0 +1,38 @@
+<h2>文案提取 — 3 种技术方案</h2>
+<p class="subtitle">从抖音链接到结构化的口播文案，每条路径的成本和可控性不同</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>第三方数据 API 集成</h3>
+      <p>接入蝉妈妈/飞瓜数据等平台的 API，通过链接直接获取已结构化的视频文案、字幕、标题等</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>数据完整可靠</li><li>无需处理反爬</li><li>开发量最小</li></ul></div>
+        <div class="cons"><h4>缺点</h4><ul><li>API 调用费用</li><li>依赖第三方</li><li>需要商务对接</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>自研爬虫 + 本地 AI 解析</h3>
+      <p>Playwright 访问链接 → 下载视频 → 本地 ASR（Whisper）+ OCR（PaddleOCR）+ 页面元数据抓取</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>完全自主可控</li><li>无第三方按次计费</li><li>可扩展到其他平台</li></ul></div>
+        <div class="cons"><h4>缺点</h4><ul><li>抖音反爬极强</li><li>需持续维护</li><li>开发量大</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>用户辅助 + AI 解析 （推荐 MVP）</h3>
+      <p>用户粘贴链接 + 上传视频文件 → 服务端 ASR（火山引擎）+ OCR + LLM 提取描述 → 结构化文案</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>优点</h4><ul><li>零反爬风险</li><li>稳定性最高</li><li>MVP 快速上线</li></ul></div>
+        <div class="cons"><h4>缺点</h4><ul><li>用户需手动下载视频</li><li>体验不够流畅</li><li>后续可升级到方案 A</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>

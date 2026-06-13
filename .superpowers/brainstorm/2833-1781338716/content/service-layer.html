@@ -1,0 +1,97 @@
+<h2>后端服务层设计</h2>
+<p class="subtitle">Provider 层封装极致了数据 API，改写服务复用现有 LLM 架构</p>
+
+<div class="section">
+  <h3>1. 极致了数据 Provider（jzl_provider.py）</h3>
+  <div class="mockup">
+    <div class="mockup-header">封装逻辑</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8; padding: 16px;">
+      <div style="margin-bottom: 12px;">
+        <strong>职责：</strong>将极致了数据的原始 API 响应转换为平台统一的 <code>ExtractedContent</code> 数据模型
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div style="background: #fef3c7; padding: 10px; border-radius: 6px;">
+          <strong>输入</strong><br>
+          抖音分享链接 (str)
+        </div>
+        <div style="background: #dcfce7; padding: 10px; border-radius: 6px;">
+          <strong>输出</strong><br>
+          ExtractedContent 结构化对象
+        </div>
+      </div>
+      <div style="margin-top: 12px; padding: 10px; background: #f1f5f9; border-radius: 6px;">
+        <strong>核心方法：</strong><br>
+        <code>extract(url: str) → ExtractedContent</code><br>
+        <code>_parse_response(raw: dict) → ExtractedContent</code> — 字段映射 & 容错<br>
+        <code>_normalize_tags(tags: list) → list</code> — 统一话题标签格式
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. 改写服务（rewrite_service.py）</h3>
+  <div class="mockup">
+    <div class="mockup-header">复用现有 Prompt 模板架构</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8; padding: 16px;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+          <strong>继承现有 ScriptPromptBuilder</strong><br>
+          <span style="color:#64748b;">复用风格库、行业约束、输出格式</span>
+        </div>
+        <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+          <strong>新增 RewritePromptBuilder</strong><br>
+          <span style="color:#64748b;">在原 Prompt 基础上拼接原始文案作为参考</span>
+        </div>
+      </div>
+      <div style="background: #1e293b; color: #e2e8f0; padding: 12px; border-radius: 6px; font-size: 12px;">
+        <span style="color:#94a3b8;"># 去重改写 Prompt 示例</span><br>
+        你是一位短视频文案优化专家。请对以下原始文案进行去重改写：<br><br>
+        <span style="color:#fbbf24;">【原始文案】</span>{source_text}<br><br>
+        <span style="color:#fbbf24;">【要求】</span><br>
+        1. 保留核心信息和卖点<br>
+        2. 换用不同的表达方式、句式和关键词<br>
+        3. 调整叙事顺序，但不改变信息完整性<br>
+        4. 口语化、接地气，适合口播<br>
+        ...<br>
+        <span style="color:#fbbf24;">【输出格式】</span>严格 JSON：...
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. 错误处理策略</h3>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr style="background:#f1f5f9;">
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">场景</th>
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">处理</th>
+      <th style="padding:8px 12px;text-align:left;border:1px solid #e2e8f0;">前端表现</th>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">链接格式无效</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">前端校验 + 后端二次校验，返回 400</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">"链接格式不正确，请粘贴抖音分享链接"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">极致了 API 超时</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">重试 1 次，仍失败返回 502</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">"第三方服务暂时不可用，请稍后重试"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">视频不存在/已删除</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">极致了返回空数据，我们返回 404</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">"未找到该视频内容，视频可能已被删除"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">部分字段缺失</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">不中断，缺失字段标记为空字符串</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">对应卡片显示"暂无内容"</td>
+    </tr>
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">LLM 改写失败</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">指数退避重试 3 次</td>
+      <td style="padding:8px 12px;border:1px solid #e2e8f0;">"改写失败，请重试" + 重试按钮</td>
+    </tr>
+  </table>
+</div>
