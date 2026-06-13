@@ -528,6 +528,95 @@ export async function synthesizeTTS(request: TTSSynthesizeRequest): Promise<TTSS
     return res.json();
 }
 
+// ---- Template types ----
+
+export interface TemplateItem {
+    id: string;
+    name: string;
+    category: string;
+    thumbnail_url: string;
+    duration: number;
+    aspect_ratio: string;
+    tags: string[];
+    is_active: boolean;
+}
+
+export interface TemplateCreateRequest {
+    name: string;
+    category: string;
+    thumbnail_url: string;
+    duration?: number;
+    aspect_ratio?: string;
+    tags?: string[];
+}
+
+export interface TemplateUpdateRequest {
+    name?: string;
+    category?: string;
+    thumbnail_url?: string;
+    duration?: number;
+    aspect_ratio?: string;
+    tags?: string[];
+    is_active?: boolean;
+}
+
+// ---- Template API functions ----
+
+export async function listTemplates(category?: string): Promise<TemplateItem[]> {
+    const params = new URLSearchParams();
+    if (category) params.set('category', category);
+    const query = params.toString();
+    const res = await fetch(`${API_BASE}/templates${query ? '?' + query : ''}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List templates failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function getTemplate(templateId: string): Promise<TemplateItem> {
+    const res = await fetch(`${API_BASE}/templates/${templateId}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Get template failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function createTemplate(request: TemplateCreateRequest): Promise<TemplateItem> {
+    const res = await fetch(`${API_BASE}/templates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Create template failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function updateTemplate(templateId: string, request: TemplateUpdateRequest): Promise<TemplateItem> {
+    const res = await fetch(`${API_BASE}/templates/${templateId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Update template failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function deleteTemplate(templateId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/templates/${templateId}`, { method: 'DELETE' });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Delete template failed: ${res.status}`);
+    }
+}
+
 // ---- Task status helpers ----
 
 const PROCESSING_STATUSES = [

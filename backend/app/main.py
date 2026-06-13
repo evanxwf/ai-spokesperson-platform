@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.logging_config import RequestLoggingMiddleware, setup_logging
-from app.api import scripts, tts, avatars, videos, batches, assets, tasks
+from app.api import scripts, tts, avatars, videos, batches, assets, tasks, templates
 
 setup_logging()
 logger = logging.getLogger("ai-spokesperson")
@@ -49,6 +49,12 @@ async def lifespan(app: FastAPI):
             n = await avatar_svc.seed_demo_avatars()
             if n:
                 logger.info("Seeded %d demo avatars for development", n)
+        async with async_session() as db:
+            from app.services.template_service import TemplateService
+            template_svc = TemplateService(db)
+            n = await template_svc.seed_demo_templates()
+            if n:
+                logger.info("Seeded %d demo templates for development", n)
 
     except Exception as e:
         logger.error("Database connection failed: %s", e)
@@ -87,6 +93,7 @@ app.include_router(videos.router, prefix="/api/v1")
 app.include_router(batches.router, prefix="/api/v1")
 app.include_router(assets.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(templates.router, prefix="/api/v1")
 
 
 # --- Health check ---

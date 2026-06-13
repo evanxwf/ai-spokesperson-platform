@@ -131,7 +131,11 @@ export interface WizardState {
   pauseAtParagraph: boolean
 
   // Step 4: Template & Background
-  selectedTemplateId: number | null
+  selectedTemplateId: string | null
+  selectedTemplateName: string
+  templateTitle: string
+  templateSubtitle: string
+  templatePrimaryColor: string
   backgroundTab: 'image' | 'video' | 'color'
   selectedBackgroundId: number | null
   selectedColor: string
@@ -164,6 +168,10 @@ export const initialWizardState: WizardState = {
   pauseAtParagraph: false,
 
   selectedTemplateId: null,
+  selectedTemplateName: '',
+  templateTitle: '',
+  templateSubtitle: '',
+  templatePrimaryColor: '#FF6B35',
   backgroundTab: 'image',
   selectedBackgroundId: 1,
   selectedColor: '#3D3A5C',

@@ -211,6 +211,32 @@ class Avatar(Base):
     )
 
 
+class VideoTemplate(Base):
+    """Video composition template — see TECH_SPEC §6.4 Template DSL."""
+
+    __tablename__ = "video_templates"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    name = Column(String(100), nullable=False)
+    category = Column(String(50), nullable=False)
+    thumbnail_url = Column(Text, nullable=False)
+    duration = Column(Integer, nullable=False, default=15)
+    aspect_ratio = Column(String(10), nullable=False, default="9:16")
+    tags = Column(JSONB, default=list)
+    is_active = Column(Boolean, default=True)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "aspect_ratio IN ('9:16','16:9','1:1')",
+            name="ck_video_templates_aspect_ratio",
+        ),
+        Index("ix_video_templates_active_category", "is_active", "category"),
+    )
+
+
 class Asset(Base):
     __tablename__ = "assets"
 

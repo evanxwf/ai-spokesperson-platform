@@ -33,7 +33,6 @@ import {
   FolderOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { videoTemplates } from '@/lib/mockData'
 import {
   emotionStyles,
   bgmOptions,
@@ -53,9 +52,10 @@ import {
   listAssets,
   getTTSVoices,
   synthesizeTTS,
+  listTemplates,
   API_BASE,
 } from '@/lib/api'
-import type { HistoryDisplayItem, AvatarItem, AssetItem, TTSVoice } from '@/lib/api'
+import type { HistoryDisplayItem, AvatarItem, AssetItem, TTSVoice, TemplateItem } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -1274,23 +1274,79 @@ function Step4Template({
   onNext: () => void
   onPrev: () => void
 }) {
+  const [templates, setTemplates] = useState<TemplateItem[]>([])
+  const [loadingTemplates, setLoadingTemplates] = useState(true)
   const [templateFilter, setTemplateFilter] = useState('全部')
-  const [previewTemplate, setPreviewTemplate] = useState<number | null>(null)
+  const [previewTemplate, setPreviewTemplate] = useState<string | null>(null)
 
-  const categories = ['全部', '推荐', '餐饮', '房产', '电商', '通用']
+  // Mock fallback when backend is unavailable
+  const MOCK_TEMPLATES: TemplateItem[] = [
+    {
+      id: 'mock-001',
+      name: '餐饮门店推广',
+      category: '本地生活',
+      thumbnail_url: '/template-restaurant.jpg',
+      duration: 15,
+      aspect_ratio: '9:16',
+      tags: ['餐饮', '促销'],
+      is_active: true,
+    },
+    {
+      id: 'mock-002',
+      name: '房产项目介绍',
+      category: '销售获客',
+      thumbnail_url: '/template-realestate.jpg',
+      duration: 20,
+      aspect_ratio: '9:16',
+      tags: ['房产', '介绍'],
+      is_active: true,
+    },
+    {
+      id: 'mock-003',
+      name: '电商商品种草',
+      category: '电商运营',
+      thumbnail_url: '/template-ecommerce.jpg',
+      duration: 15,
+      aspect_ratio: '9:16',
+      tags: ['电商', '种草'],
+      is_active: true,
+    },
+    {
+      id: 'mock-004',
+      name: '活动促销宣传',
+      category: '通用',
+      thumbnail_url: '/bg-nature.jpg',
+      duration: 15,
+      aspect_ratio: '9:16',
+      tags: ['促销', '活动'],
+      is_active: true,
+    },
+  ]
+
+  // Fetch templates from API
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoadingTemplates(true)
+      try {
+        const data = await listTemplates()
+        if (!cancelled) setTemplates(data.length > 0 ? data : MOCK_TEMPLATES)
+      } catch {
+        if (!cancelled) setTemplates(MOCK_TEMPLATES)
+      }
+      if (!cancelled) setLoadingTemplates(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  // Derive categories from template data
+  const categories = ['全部', ...Array.from(new Set(templates.map((t) => t.category)))]
 
   const filteredTemplates =
     templateFilter === '全部'
-      ? videoTemplates
-      : templateFilter === '推荐'
-        ? videoTemplates.filter((t) => t.id <= 3)
-        : videoTemplates.filter((t) => {
-            if (templateFilter === '餐饮') return t.tags.includes('餐饮')
-            if (templateFilter === '房产') return t.tags.includes('房产')
-            if (templateFilter === '电商') return t.tags.includes('电商')
-            if (templateFilter === '通用') return t.category === '通用'
-            return true
-          })
+      ? templates
+      : templates.filter((t) => t.category === templateFilter)
 
   const toggleSticker = (id: number) => {
     const current = state.stickersEnabled
@@ -1301,7 +1357,7 @@ function Step4Template({
     }
   }
 
-  const previewData = previewTemplate ? videoTemplates.find((t) => t.id === previewTemplate) : null
+  const previewData = previewTemplate ? templates.find((t) => t.id === previewTemplate) : null
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
@@ -1344,83 +1400,165 @@ function Step4Template({
         </div>
 
         {/* Template Grid */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={templateFilter}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="grid grid-cols-2 md:grid-cols-3 gap-5"
-          >
-            {filteredTemplates.map((tmpl, idx) => (
-              <motion.div
-                key={tmpl.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.08, duration: 0.4 }}
-                onClick={() => update({ selectedTemplateId: tmpl.id })}
-                className={cn(
-                  'relative cursor-pointer rounded-xl overflow-hidden group transition-all',
-                  state.selectedTemplateId === tmpl.id
-                    ? 'ring-[3px] ring-primary-500'
-                    : 'hover:shadow-card-hover hover:-translate-y-1',
-                )}
-              >
-                {/* Selected Checkmark */}
-                {state.selectedTemplateId === tmpl.id && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-                    className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                  </motion.div>
-                )}
+        {loadingTemplates ? (
+          <div className="text-center py-10 text-neutral-400">
+            <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
+            加载模板列表...
+          </div>
+        ) : filteredTemplates.length === 0 ? (
+          <div className="text-center py-10 text-neutral-400">暂无可用模板</div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={templateFilter}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="grid grid-cols-2 md:grid-cols-3 gap-5"
+            >
+              {filteredTemplates.map((tmpl, idx) => (
+                <motion.div
+                  key={tmpl.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.08, duration: 0.4 }}
+                  onClick={() => update({ selectedTemplateId: tmpl.id, selectedTemplateName: tmpl.name })}
+                  className={cn(
+                    'relative cursor-pointer rounded-xl overflow-hidden group transition-all',
+                    state.selectedTemplateId === tmpl.id
+                      ? 'ring-[3px] ring-primary-500'
+                      : 'hover:shadow-card-hover hover:-translate-y-1',
+                  )}
+                >
+                  {/* Selected Checkmark */}
+                  {state.selectedTemplateId === tmpl.id && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                      className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </motion.div>
+                  )}
 
-                {/* Thumbnail */}
-                <div className="aspect-[9/16] overflow-hidden relative">
-                  <img
-                    src={tmpl.thumbnail}
-                    alt={tmpl.name}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-opacity duration-150 flex items-center justify-center">
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setPreviewTemplate(tmpl.id)
-                        }}
-                        className="bg-white/90 hover:bg-white text-neutral-900"
-                      >
-                        <Play className="w-3.5 h-3.5 mr-1" />
-                        预览
-                      </Button>
+                  {/* Thumbnail */}
+                  <div className="aspect-[9/16] overflow-hidden relative">
+                    <img
+                      src={tmpl.thumbnail_url}
+                      alt={tmpl.name}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-opacity duration-150 flex items-center justify-center">
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setPreviewTemplate(tmpl.id)
+                          }}
+                          className="bg-white/90 hover:bg-white text-neutral-900"
+                        >
+                          <Play className="w-3.5 h-3.5 mr-1" />
+                          预览
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Info */}
-                <div className="p-3">
-                  <p className="text-sm font-semibold text-neutral-900">{tmpl.name}</p>
-                  <div className="flex gap-1.5 mt-1.5">
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[10px]">
-                      {tmpl.aspectRatio}
-                    </span>
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[10px]">
-                      {tmpl.duration}
-                    </span>
+                  {/* Info */}
+                  <div className="p-3">
+                    <p className="text-sm font-semibold text-neutral-900">{tmpl.name}</p>
+                    <div className="flex gap-1.5 mt-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[10px]">
+                        {tmpl.aspect_ratio}
+                      </span>
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[10px]">
+                        {tmpl.duration}s
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+                </motion.div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        )}
       </Card>
+
+      {/* Template Parameter Editing */}
+      {state.selectedTemplateId && (
+        <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
+          <h3 className="text-[22px] font-semibold text-neutral-900 mb-5">模板参数</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Title */}
+            <div>
+              <label className="text-sm font-medium text-neutral-700 mb-1.5 block">
+                主标题 <span className="text-neutral-400 text-xs">（15字以内）</span>
+              </label>
+              <Input
+                value={state.templateTitle}
+                onChange={(e) => update({ templateTitle: e.target.value })}
+                placeholder="输入视频主标题"
+                maxLength={15}
+                className="h-10"
+              />
+              <p className="text-xs text-neutral-400 mt-1">{state.templateTitle.length}/15</p>
+            </div>
+
+            {/* Subtitle */}
+            <div>
+              <label className="text-sm font-medium text-neutral-700 mb-1.5 block">
+                副标题 <span className="text-neutral-400 text-xs">（选填，20字以内）</span>
+              </label>
+              <Input
+                value={state.templateSubtitle}
+                onChange={(e) => update({ templateSubtitle: e.target.value })}
+                placeholder="输入视频副标题"
+                maxLength={20}
+                className="h-10"
+              />
+              <p className="text-xs text-neutral-400 mt-1">{state.templateSubtitle.length}/20</p>
+            </div>
+
+            {/* Primary Color */}
+            <div>
+              <label className="text-sm font-medium text-neutral-700 mb-1.5 block">主题色</label>
+              <div className="flex items-center gap-3">
+                <div className="grid grid-cols-6 gap-2">
+                  {presetColors.slice(0, 6).map((color) => (
+                    <button
+                      key={color}
+                      onClick={() => update({ templatePrimaryColor: color })}
+                      className={cn(
+                        'w-7 h-7 rounded-md border-2 transition-all',
+                        state.templatePrimaryColor === color
+                          ? 'border-primary-500 scale-110'
+                          : 'border-neutral-200 hover:border-neutral-400',
+                      )}
+                      style={{ backgroundColor: color }}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="text"
+                    value={state.templatePrimaryColor}
+                    onChange={(e) => update({ templatePrimaryColor: e.target.value })}
+                    className="w-28 h-8 text-sm"
+                    placeholder="#FF6B35"
+                  />
+                  <div
+                    className="w-8 h-8 rounded-md border border-neutral-200 flex-shrink-0"
+                    style={{ backgroundColor: state.templatePrimaryColor }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Background Selection Card */}
       <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
@@ -1635,7 +1773,7 @@ function Step4Template({
             <div className="space-y-4">
               <div className="aspect-[9/16] rounded-xl overflow-hidden max-h-[400px]">
                 <img
-                  src={previewData.thumbnail}
+                  src={previewData.thumbnail_url}
                   alt={previewData.name}
                   className="w-full h-full object-cover"
                 />
@@ -1716,7 +1854,6 @@ function Step5Preview({
   const [showError, setShowError] = useState(false)
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const templateData = videoTemplates.find((t) => t.id === state.selectedTemplateId)
   const bgmData = bgmOptions.find((b) => b.id === state.selectedBgmId)
   const bgData = backgroundOptions.find((b) => b.id === state.selectedBackgroundId)
 
@@ -1866,13 +2003,35 @@ function Step5Preview({
                 </div>
 
                 {/* Template */}
-                <div className="flex items-center gap-3">
-                  <Video className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                <div className="flex items-start gap-3">
+                  <Video className="w-4 h-4 text-neutral-400 mt-0.5 flex-shrink-0" />
                   <div>
                     <span className="text-xs text-neutral-500">模板</span>
                     <p className="text-sm text-neutral-900">
-                      {templateData?.name || '未选择'}
+                      {state.selectedTemplateName || '未选择'}
                     </p>
+                    {state.selectedTemplateName && (
+                      <div className="flex gap-4 mt-1">
+                        {state.templateTitle && (
+                          <span className="text-xs text-neutral-500">
+                            标题：{state.templateTitle}
+                          </span>
+                        )}
+                        {state.templateSubtitle && (
+                          <span className="text-xs text-neutral-500">
+                            副标题：{state.templateSubtitle}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
+                          主题色：
+                          <span
+                            className="inline-block w-3 h-3 rounded-full border border-neutral-300"
+                            style={{ backgroundColor: state.templatePrimaryColor }}
+                          />
+                          {state.templatePrimaryColor}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
