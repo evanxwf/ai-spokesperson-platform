@@ -1,19 +1,12 @@
-// Types for link extraction feature
+// Types for link extraction and video download feature
 
-export interface ExtractedContent {
-    id: string;
-    source_url: string;
-    source_platform: string;
-    video_info: {
-        title: string;
-        description: string;
-        hashtags: string[];
-        duration: number;
-        cover_url: string;
-    };
-    voiceover_text: string;
-    subtitle_text: string;
-    extracted_at: string;
+export interface VideoDownloadInfo {
+    video_url: string;
+    cover_url: string;
+    title: string;
+    duration: number;
+    author: string;
+    video_id: string;
 }
 
 export type RewriteMode = 'style_switch' | 'dedup' | 'expand' | 'extract_sell';
@@ -59,23 +52,6 @@ export interface RewriteScript {
     word_count: number;
     keywords_highlight: string[];
 }
-
-// Mock extracted content for development / demo
-export const mockExtractedContent: ExtractedContent = {
-    id: 'ext_mock_001',
-    source_url: 'https://v.douyin.com/example123/',
-    source_platform: 'douyin',
-    video_info: {
-        title: '夏季连衣裙测评 | 这件真的绝了',
-        description: '姐妹们，今天来测评这款夏季新款连衣裙，遮肉显瘦，百搭不挑人',
-        hashtags: ['#连衣裙', '#夏季穿搭', '#显瘦穿搭', '#百搭裙子', '#OOTD'],
-        duration: 32.5,
-        cover_url: 'https://example.com/cover.jpg',
-    },
-    voiceover_text: '姐妹们，今天给大家安利一款夏季必备连衣裙。这件真的是我今年买到的最满意的一件，上身效果绝了。它是那种很轻盈的雪纺面料，夏天穿完全不会闷热，而且版型特别显瘦，小肚腩完全看不出来。颜色也很百搭，配白鞋、凉鞋、甚至拖鞋都好看。关键是价格也不贵，才一百多块钱。喜欢的姐妹直接点下方链接购买。',
-    subtitle_text: '夏季连衣裙测评 | 遮肉显瘦 | 百搭不挑人 | 限时特惠',
-    extracted_at: '2026-06-13T10:30:00Z',
-};
 
 // Mock rewrite results
 export const mockRewriteResults: RewriteResult = {

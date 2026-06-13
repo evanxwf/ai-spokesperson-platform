@@ -833,49 +833,28 @@ export async function getActivityTrend(_days?: number): Promise<TrendItem[]> {
     return [...MOCK_TREND_DATA];
 }
 
-// ---- Extract types ----
+// ---- Video Download types ----
 
-export interface ExtractRequest {
-    url: string;
+export interface VideoDownloadResponse {
+    video_url: string;
+    cover_url: string;
+    title: string;
+    duration: number;
+    author: string;
+    video_id: string;
 }
 
-export interface ExtractResponse {
-    id: string;
-    source_url: string;
-    source_platform: string;
-    video_info: {
-        title: string;
-        description: string;
-        hashtags: string[];
-        duration: number;
-        cover_url: string;
-    };
-    voiceover_text: string;
-    subtitle_text: string;
-    extracted_at: string;
-}
-
-export async function extractScript(url: string): Promise<ExtractResponse> {
-    try {
-        const res = await fetch(`${API_BASE}/scripts/extract`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url }),
-        });
-        if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.detail || `Extract failed: ${res.status}`);
-        }
-        return res.json();
-    } catch (err) {
-        // Fallback to mock data when backend is unavailable
-        if (err instanceof TypeError && err.message === 'Failed to fetch') {
-            await new Promise((r) => setTimeout(r, 2000));
-            const { mockExtractedContent } = await import('./extractData');
-            return { ...mockExtractedContent };
-        }
-        throw err;
+export async function downloadVideo(url: string): Promise<VideoDownloadResponse> {
+    const res = await fetch(`${API_BASE}/videos/download-from-link`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Download failed: ${res.status}`);
     }
+    return res.json();
 }
 
 // ---- Rewrite types ----
