@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     FFPROBE_PATH: str = "ffprobe"
 
     # --- CORS ---
-    CORS_ORIGINS: str = "http://localhost:3000,http://localhost:3001,http://localhost:5173"
+    CORS_ORIGINS: str = "http://localhost:18888,http://127.0.0.1:18888"
 
     @property
     def cors_origin_list(self) -> List[str]:
