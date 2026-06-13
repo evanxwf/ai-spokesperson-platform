@@ -39,11 +39,11 @@ async def compose_video(config: VideoCompositionConfig):
     raise NotImplementedError
 
 
-@router.get("/videos/{video_id}", response_model=VideoComposeResponse)
+@router.get("/videos/item/{video_id}", response_model=VideoComposeResponse)
 async def get_video(video_id: str):
     raise NotImplementedError
 
 
-@router.get("/videos/{video_id}/download")
+@router.get("/videos/item/{video_id}/download")
 async def download_video(video_id: str):
     raise NotImplementedError
