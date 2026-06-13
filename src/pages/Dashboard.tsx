@@ -236,9 +236,6 @@ function StatCard({
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ProjectCard component                                             */
-/* ------------------------------------------------------------------ */
 
 
 /* ------------------------------------------------------------------ */
@@ -257,33 +254,33 @@ export default function Dashboard() {
   const [batches, setBatches] = useState<BatchJobItem[]>([])
 
   useEffect(() => {
-      let cancelled = false
-      async function fetchData() {
-          setLoading(true)
-          setError(null)
-          try {
-              const [s, t, taskRes, batchRes] = await Promise.all([
-                  getDashboardStats(),
-                  getActivityTrend(7),
-                  listTasks(1, 5),
-                  listBatchJobs(1, 3),
-              ])
-              if (!cancelled) {
-                  setStats(s)
-                  setTrend(t)
-                  setTasks(taskRes.items)
-                  setBatches(batchRes.items)
-              }
-          } catch (e) {
-              if (!cancelled) {
-                  setError(e instanceof Error ? e.message : '加载失败')
-              }
-          } finally {
-              if (!cancelled) setLoading(false)
-          }
+    let cancelled = false
+    async function fetchData() {
+      setLoading(true)
+      setError(null)
+      try {
+        const [s, t, taskRes, batchRes] = await Promise.all([
+          getDashboardStats(),
+          getActivityTrend(7),
+          listTasks(1, 5),
+          listBatchJobs(1, 3),
+        ])
+        if (!cancelled) {
+          setStats(s)
+          setTrend(t)
+          setTasks(taskRes.items)
+          setBatches(batchRes.items)
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : '加载失败')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      fetchData()
-      return () => { cancelled = true }
+    }
+    fetchData()
+    return () => { cancelled = true }
   }, [])
 
   const handleAction = (action: string) => {
