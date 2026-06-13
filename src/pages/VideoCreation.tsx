@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { toast } from 'sonner'
 import {
   Check,
   ChevronRight,
@@ -1981,6 +1982,7 @@ function Step5Preview({
   const [progress, setProgress] = useState(0)
   const [currentGenStep, setCurrentGenStep] = useState(0)
   const [genComplete, setGenComplete] = useState(false)
+  const [finalVideoUrl, setFinalVideoUrl] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
   const [showError, setShowError] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -2058,6 +2060,7 @@ function Step5Preview({
             pollRef.current = null
             setIsGenerating(false)
             setGenComplete(true)
+            setFinalVideoUrl(status.final_video_url || null)
             setProgress(100)
             setCurrentGenStep(5)
             update({ generationStatus: 'completed' })
@@ -2441,60 +2444,18 @@ function Step5Preview({
           {/* Video Player */}
           <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
             <div className="flex flex-col items-center">
-              {/* Video Placeholder */}
-              <div className="relative w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden bg-gradient-to-b from-primary-800 to-primary-900 shadow-card-dark">
-                {state.selectedAvatarId && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center p-6">
-                      {state.selectedAvatarPreviewUrl && (
-                        <img
-                          src={state.selectedAvatarPreviewUrl}
-                          alt={state.selectedAvatarName}
-                          className="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-3 border-white/20"
-                        />
-                      )}
-                      <p className="text-white text-sm font-medium">
-                        {state.selectedAvatarName}
-                      </p>
-                      <p className="text-white/60 text-xs mt-2 line-clamp-3">
-                        {state.scriptContent.slice(0, 60)}...
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Play Overlay */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <button
-                    onClick={() => setPlaying(!playing)}
-                    className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/30 transition-colors"
-                  >
-                    {playing ? (
-                      <Pause className="w-6 h-6 text-white" />
-                    ) : (
-                      <Play className="w-6 h-6 text-white ml-0.5" />
-                    )}
-                  </button>
+              {finalVideoUrl ? (
+                <video
+                  src={finalVideoUrl}
+                  controls
+                  className="w-full max-w-[320px] aspect-[9/16] rounded-2xl bg-black object-contain"
+                  playsInline
+                />
+              ) : (
+                <div className="relative w-full max-w-[320px] aspect-[9/16] rounded-2xl overflow-hidden bg-gradient-to-b from-primary-800 to-primary-900 shadow-card-dark flex items-center justify-center">
+                  <p className="text-white/60 text-sm">视频生成中...</p>
                 </div>
-
-                {/* Controls */}
-                <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent">
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => setPlaying(!playing)}>
-                      {playing ? (
-                        <Pause className="w-4 h-4 text-white" />
-                      ) : (
-                        <Play className="w-4 h-4 text-white" />
-                      )}
-                    </button>
-                    <div className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
-                      <div className="h-full w-1/3 bg-white/80 rounded-full" />
-                    </div>
-                    <Volume2 className="w-4 h-4 text-white" />
-                    <Maximize2 className="w-4 h-4 text-white" />
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* Success Message */}
               <div className="text-center mt-4">
@@ -2502,29 +2463,49 @@ function Step5Preview({
                   <CheckCircle className="w-5 h-5 text-success" />
                   <span className="text-base font-semibold text-success">视频生成完成！</span>
                 </div>
-                <p className="text-xs text-neutral-500">1080x1920 · {Math.ceil(state.scriptContent.length / 4)}秒 · 12.5MB</p>
               </div>
             </div>
           </Card>
 
           {/* Action Buttons */}
           <div className="flex flex-wrap justify-center gap-3">
-            <Button className="bg-gradient-brand text-white hover:brightness-110">
-              <Download className="w-4 h-4 mr-2" />
-              下载视频
-            </Button>
-            <Button variant="outline" className="text-primary-500 border-primary-500 hover:bg-primary-100">
+            {finalVideoUrl && (
+              <>
+                <a href={finalVideoUrl} download>
+                  <Button className="bg-gradient-brand text-white hover:brightness-110">
+                    <Download className="w-4 h-4 mr-2" />
+                    下载视频
+                  </Button>
+                </a>
+                <Button
+                  variant="ghost"
+                  className="text-neutral-700"
+                  onClick={() => {
+                    navigator.clipboard.writeText(window.location.origin + finalVideoUrl)
+                    toast.success('视频链接已复制到剪贴板')
+                  }}
+                >
+                  <Link className="w-4 h-4 mr-2" />
+                  复制链接
+                </Button>
+              </>
+            )}
+            <Button
+              variant="outline"
+              className="text-primary-500 border-primary-500 hover:bg-primary-100"
+              onClick={handleRetry}
+            >
               <RefreshCw className="w-4 h-4 mr-2" />
               重新生成
-            </Button>
-            <Button variant="ghost" className="text-neutral-700">
-              <Link className="w-4 h-4 mr-2" />
-              复制链接
             </Button>
           </div>
 
           <div className="text-center">
-            <Button variant="ghost" className="text-neutral-500 hover:text-neutral-700">
+            <Button
+              variant="ghost"
+              className="text-neutral-500 hover:text-neutral-700"
+              onClick={handleRetry}
+            >
               制作下一条
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>

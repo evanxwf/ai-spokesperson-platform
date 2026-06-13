@@ -9,9 +9,10 @@ export default defineConfig({
   plugins: [inspectAttr(), react()],
   server: {
     port: 3000,
+    allowedHosts: ['boxiaojiang.xuwenfan.tech', '.xuwenfan.tech'],
     proxy: {
       '/api': {
-        target: 'http://localhost:18889',
+        target: 'http://127.0.0.1:18889',
         changeOrigin: true,
       },
     },
