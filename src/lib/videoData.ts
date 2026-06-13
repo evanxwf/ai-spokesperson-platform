@@ -120,10 +120,13 @@ export interface WizardState {
   selectedAvatarId: string | null
   selectedAvatarName: string
   selectedAvatarPreviewUrl: string
+  selectedAvatarProvider: string
+  selectedAvatarProviderAvatarId: string
 
   // Step 3: Voice
   selectedVoiceId: string | null
   selectedVoiceName: string
+  selectedVoiceProvider: string
   voiceSpeed: number
   voicePitch: number
   emotionStyle: string
@@ -137,9 +140,13 @@ export interface WizardState {
   templateSubtitle: string
   templatePrimaryColor: string
   backgroundTab: 'image' | 'video' | 'color'
-  selectedBackgroundId: number | null
+  selectedBackgroundId: string | null
+  selectedBackgroundUrl: string
+  selectedBackgroundName: string
   selectedColor: string
-  selectedBgmId: number | null
+  selectedBgmId: string | null
+  selectedBgmUrl: string
+  selectedBgmName: string
   stickersEnabled: number[]
 
   // Step 5: Generation
@@ -158,9 +165,12 @@ export const initialWizardState: WizardState = {
   selectedAvatarId: null,
   selectedAvatarName: '',
   selectedAvatarPreviewUrl: '',
+  selectedAvatarProvider: '',
+  selectedAvatarProviderAvatarId: '',
 
   selectedVoiceId: null,
   selectedVoiceName: '',
+  selectedVoiceProvider: '',
   voiceSpeed: 1.0,
   voicePitch: 0,
   emotionStyle: '平稳',
@@ -173,9 +183,13 @@ export const initialWizardState: WizardState = {
   templateSubtitle: '',
   templatePrimaryColor: '#FF6B35',
   backgroundTab: 'image',
-  selectedBackgroundId: 1,
+  selectedBackgroundId: null,
+  selectedBackgroundUrl: '',
+  selectedBackgroundName: '',
   selectedColor: '#3D3A5C',
-  selectedBgmId: 1,
+  selectedBgmId: null,
+  selectedBgmUrl: '',
+  selectedBgmName: '',
   stickersEnabled: [],
 
   generationStatus: 'idle',

@@ -617,6 +617,63 @@ export async function deleteTemplate(templateId: string): Promise<void> {
     }
 }
 
+// ---- Video Compose types ----
+
+export interface AvatarLayer {
+    url: string;
+    chroma_key_color?: string;
+    width_ratio?: number;
+}
+
+export interface TitleLayer {
+    text: string;
+    font_size?: number;
+    color?: string;
+    stroke_width?: number;
+    stroke_color?: string;
+}
+
+export interface BackgroundLayer {
+    type: 'image' | 'video' | 'color';
+    url?: string;
+    color?: string;
+}
+
+export interface VideoComposeRequest {
+    background: BackgroundLayer;
+    avatar_video?: AvatarLayer;
+    title?: TitleLayer;
+    subtitle_ass?: string;
+    product_image_url?: string;
+    bgm_url?: string;
+    audio_url?: string;
+    duration?: number;
+    output_id: string;
+}
+
+export interface VideoComposeResponse {
+    id: string;
+    status: string;
+    video_url: string | null;
+    cover_url: string | null;
+    duration: number;
+    progress: number;
+    cost: number;
+}
+
+export async function createVideoJob(request: VideoComposeRequest): Promise<VideoComposeResponse> {
+    const res = await fetch(`${API_BASE}/videos/compose`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Video compose failed: ${res.status}`);
+    }
+    return res.json();
+}
+
 // ---- Task status helpers ----
 
 const PROCESSING_STATUSES = [

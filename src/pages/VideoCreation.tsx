@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check,
@@ -35,8 +35,6 @@ import {
 import { cn } from '@/lib/utils'
 import {
   emotionStyles,
-  bgmOptions,
-  backgroundOptions,
   presetColors,
   stickerOptions,
   generationSteps,
@@ -55,7 +53,13 @@ import {
   listTemplates,
   API_BASE,
 } from '@/lib/api'
-import type { HistoryDisplayItem, AvatarItem, AssetItem, TTSVoice, TemplateItem } from '@/lib/api'
+import type {
+  HistoryDisplayItem,
+  AvatarItem,
+  AssetItem,
+  TTSVoice,
+  TemplateItem,
+} from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -571,6 +575,8 @@ function Step2Avatar({
       selectedAvatarId: avatar.id,
       selectedAvatarName: avatar.name,
       selectedAvatarPreviewUrl: avatar.preview_image_url,
+      selectedAvatarProvider: avatar.provider,
+      selectedAvatarProviderAvatarId: avatar.provider_avatar_id,
     })
   }
 
@@ -579,7 +585,7 @@ function Step2Avatar({
     try {
       await deleteAvatar(deleteTarget.id)
       if (state.selectedAvatarId === deleteTarget.id) {
-        update({ selectedAvatarId: null, selectedAvatarName: '', selectedAvatarPreviewUrl: '' })
+        update({ selectedAvatarId: null, selectedAvatarName: '', selectedAvatarPreviewUrl: '', selectedAvatarProvider: '', selectedAvatarProviderAvatarId: '' })
       }
       await reloadAvatars()
     } catch { /* ignore */ }
@@ -1095,7 +1101,7 @@ function Step3Voice({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.06, duration: 0.3 }}
-                onClick={() => update({ selectedVoiceId: voice.id, selectedVoiceName: voice.name })}
+                onClick={() => update({ selectedVoiceId: voice.id, selectedVoiceName: voice.name, selectedVoiceProvider: voice.provider })}
                 className={cn(
                   'flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200',
                   state.selectedVoiceId === voice.id
@@ -1279,6 +1285,11 @@ function Step4Template({
   const [templateFilter, setTemplateFilter] = useState('全部')
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null)
 
+  // Background & BGM assets from API
+  const [bgAssets, setBgAssets] = useState<AssetItem[]>([])
+  const [bgmAssets, setBgmAssets] = useState<AssetItem[]>([])
+  const [loadingAssets, setLoadingAssets] = useState(false)
+
   // Mock fallback when backend is unavailable
   const MOCK_TEMPLATES: TemplateItem[] = [
     {
@@ -1335,6 +1346,27 @@ function Step4Template({
         if (!cancelled) setTemplates(MOCK_TEMPLATES)
       }
       if (!cancelled) setLoadingTemplates(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  // Fetch background & BGM assets
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoadingAssets(true)
+      try {
+        const [bgResult, bgmResult] = await Promise.all([
+          listAssets(1, 50, 'background'),
+          listAssets(1, 50, 'bgm'),
+        ])
+        if (!cancelled) {
+          setBgAssets(bgResult.items)
+          setBgmAssets(bgmResult.items)
+        }
+      } catch { /* keep empty */ }
+      if (!cancelled) setLoadingAssets(false)
     }
     load()
     return () => { cancelled = true }
@@ -1594,28 +1626,52 @@ function Step4Template({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="grid grid-cols-2 md:grid-cols-4 gap-3"
             >
-              {backgroundOptions.map((bg) => (
-                <div
-                  key={bg.id}
-                  onClick={() => update({ selectedBackgroundId: bg.id })}
-                  className={cn(
-                    'relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all',
-                    state.selectedBackgroundId === bg.id
-                      ? 'border-primary-500'
-                      : 'border-transparent hover:border-neutral-300',
-                  )}
-                >
-                  {state.selectedBackgroundId === bg.id && (
-                    <div className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
-                      <Check className="w-3 h-3" />
-                    </div>
-                  )}
-                  <img src={bg.src} alt={bg.name} className="w-full aspect-video object-cover" />
-                  <p className="text-xs text-neutral-600 p-2 text-center">{bg.name}</p>
+              {loadingAssets ? (
+                <div className="text-center py-6 text-neutral-400">
+                  <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
+                  加载背景素材...
                 </div>
-              ))}
+              ) : bgAssets.filter((a) => a.type === 'image').length === 0 ? (
+                <div className="text-center py-6 text-neutral-400">暂无背景素材</div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {bgAssets
+                    .filter((a) => a.type === 'image')
+                    .map((bg) => (
+                      <div
+                        key={bg.id}
+                        onClick={() =>
+                          update({
+                            selectedBackgroundId: bg.id,
+                            selectedBackgroundUrl: bg.url,
+                            selectedBackgroundName: bg.name,
+                          })
+                        }
+                        className={cn(
+                          'relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all',
+                          state.selectedBackgroundId === bg.id
+                            ? 'border-primary-500'
+                            : 'border-transparent hover:border-neutral-300',
+                        )}
+                      >
+                        {state.selectedBackgroundId === bg.id && (
+                          <div className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
+                            <Check className="w-3 h-3" />
+                          </div>
+                        )}
+                        <img
+                          src={bg.thumbnail_url || bg.url}
+                          alt={bg.name}
+                          className="w-full aspect-video object-cover"
+                        />
+                        <p className="text-xs text-neutral-600 p-2 text-center truncate">
+                          {bg.name}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              )}
             </motion.div>
           )}
 
@@ -1625,33 +1681,52 @@ function Step4Template({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="grid grid-cols-2 md:grid-cols-4 gap-3"
             >
-              {backgroundOptions.map((bg) => (
-                <div
-                  key={`video-${bg.id}`}
-                  onClick={() => update({ selectedBackgroundId: bg.id })}
-                  className={cn(
-                    'relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all',
-                    state.selectedBackgroundId === bg.id
-                      ? 'border-primary-500'
-                      : 'border-transparent hover:border-neutral-300',
-                  )}
-                >
-                  {state.selectedBackgroundId === bg.id && (
-                    <div className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
-                      <Check className="w-3 h-3" />
-                    </div>
-                  )}
-                  <div className="relative aspect-video">
-                    <img src={bg.src} alt={bg.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                      <Play className="w-6 h-6 text-white" />
-                    </div>
-                  </div>
-                  <p className="text-xs text-neutral-600 p-2 text-center">{bg.name}</p>
+              {bgAssets.filter((a) => a.type === 'video').length === 0 ? (
+                <div className="text-center py-6 text-neutral-400">暂无视频背景素材</div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {bgAssets
+                    .filter((a) => a.type === 'video')
+                    .map((bg) => (
+                      <div
+                        key={`video-${bg.id}`}
+                        onClick={() =>
+                          update({
+                            selectedBackgroundId: bg.id,
+                            selectedBackgroundUrl: bg.url,
+                            selectedBackgroundName: bg.name,
+                          })
+                        }
+                        className={cn(
+                          'relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all',
+                          state.selectedBackgroundId === bg.id
+                            ? 'border-primary-500'
+                            : 'border-transparent hover:border-neutral-300',
+                        )}
+                      >
+                        {state.selectedBackgroundId === bg.id && (
+                          <div className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
+                            <Check className="w-3 h-3" />
+                          </div>
+                        )}
+                        <div className="relative aspect-video">
+                          <img
+                            src={bg.thumbnail_url || bg.url}
+                            alt={bg.name}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                            <Play className="w-6 h-6 text-white" />
+                          </div>
+                        </div>
+                        <p className="text-xs text-neutral-600 p-2 text-center truncate">
+                          {bg.name}
+                        </p>
+                      </div>
+                    ))}
                 </div>
-              ))}
+              )}
             </motion.div>
           )}
 
@@ -1700,14 +1775,26 @@ function Step4Template({
       {/* BGM Selection Card */}
       <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
         <h3 className="text-[22px] font-semibold text-neutral-900 mb-5">选择背景音乐</h3>
-        <div className="space-y-2">
-          {bgmOptions.map((bgm) => (
+        {loadingAssets ? (
+          <div className="text-center py-6 text-neutral-400">
+            <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
+            加载音乐素材...
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {/* No BGM option */}
             <div
-              key={bgm.id}
-              onClick={() => update({ selectedBgmId: bgm.id })}
+              key="no-bgm"
+              onClick={() =>
+                update({
+                  selectedBgmId: null,
+                  selectedBgmUrl: '',
+                  selectedBgmName: '',
+                })
+              }
               className={cn(
                 'flex items-center gap-4 p-3 rounded-lg border cursor-pointer transition-all',
-                state.selectedBgmId === bgm.id
+                state.selectedBgmId === null
                   ? 'border-primary-500 bg-primary-50'
                   : 'border-neutral-100 hover:border-neutral-200 hover:bg-neutral-50',
               )}
@@ -1716,25 +1803,66 @@ function Step4Template({
                 <Music className="w-4 h-4 text-neutral-500" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-neutral-900">{bgm.name}</p>
+                <p className="text-sm font-medium text-neutral-900">无背景音乐</p>
               </div>
-              {bgm.duration && <span className="text-xs text-neutral-500 flex-shrink-0">{bgm.duration}</span>}
-              {bgm.category && (
-                <Badge variant="secondary" className="text-[10px] flex-shrink-0">
-                  {bgm.category}
-                </Badge>
-              )}
               <div
                 className={cn(
                   'w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0',
-                  state.selectedBgmId === bgm.id ? 'border-primary-500 bg-primary-500' : 'border-neutral-300',
+                  state.selectedBgmId === null
+                    ? 'border-primary-500 bg-primary-500'
+                    : 'border-neutral-300',
                 )}
               >
-                {state.selectedBgmId === bgm.id && <Check className="w-2.5 h-2.5 text-white" />}
+                {state.selectedBgmId === null && <Check className="w-2.5 h-2.5 text-white" />}
               </div>
             </div>
-          ))}
-        </div>
+            {bgmAssets.map((bgm) => (
+              <div
+                key={bgm.id}
+                onClick={() =>
+                  update({
+                    selectedBgmId: bgm.id,
+                    selectedBgmUrl: bgm.url,
+                    selectedBgmName: bgm.name,
+                  })
+                }
+                className={cn(
+                  'flex items-center gap-4 p-3 rounded-lg border cursor-pointer transition-all',
+                  state.selectedBgmId === bgm.id
+                    ? 'border-primary-500 bg-primary-50'
+                    : 'border-neutral-100 hover:border-neutral-200 hover:bg-neutral-50',
+                )}
+              >
+                <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center flex-shrink-0">
+                  <Music className="w-4 h-4 text-neutral-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-neutral-900">{bgm.name}</p>
+                </div>
+                {bgm.duration && (
+                  <span className="text-xs text-neutral-500 flex-shrink-0">
+                    {Math.round(bgm.duration)}s
+                  </span>
+                )}
+                {bgm.tags.length > 0 && (
+                  <Badge variant="secondary" className="text-[10px] flex-shrink-0">
+                    {bgm.tags[0]}
+                  </Badge>
+                )}
+                <div
+                  className={cn(
+                    'w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0',
+                    state.selectedBgmId === bgm.id
+                      ? 'border-primary-500 bg-primary-500'
+                      : 'border-neutral-300',
+                  )}
+                >
+                  {state.selectedBgmId === bgm.id && <Check className="w-2.5 h-2.5 text-white" />}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Sticker Toggles */}
@@ -1852,12 +1980,8 @@ function Step5Preview({
   const [genComplete, setGenComplete] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [showError, setShowError] = useState(false)
-  const progressRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const bgmData = bgmOptions.find((b) => b.id === state.selectedBgmId)
-  const bgData = backgroundOptions.find((b) => b.id === state.selectedBackgroundId)
-
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true)
     setShowError(false)
     setProgress(0)
@@ -1865,37 +1989,69 @@ function Step5Preview({
     setGenComplete(false)
     update({ generationStatus: 'generating' })
 
-    let step = 0
-    let prog = 0
-    progressRef.current = setInterval(() => {
-      prog += Math.random() * 3 + 0.5
-      if (prog > 100) prog = 100
-      setProgress(Math.floor(prog))
+    // Step 1: 准备脚本 — already done
+    setCurrentGenStep(1)
 
-      if (prog > (step + 1) * 20 && step < 4) {
-        step++
-        setCurrentGenStep(step)
-      }
+    try {
+      // Step 2: 合成配音 — real TTS API call
+      setProgress(10)
+      const ttsResult = await synthesizeTTS({
+        text: state.scriptContent,
+        voice_id: state.selectedVoiceId!,
+        provider: state.selectedVoiceProvider || undefined,
+        speed: state.voiceSpeed,
+        pitch: state.voicePitch,
+        emotion: state.emotionStyle,
+        pause_config: {
+          punctuation: state.pauseAtPunctuation,
+          paragraph: state.pauseAtParagraph,
+        },
+      })
 
-      if (prog >= 100) {
-        if (progressRef.current) clearInterval(progressRef.current)
-        setGenComplete(true)
-        setIsGenerating(false)
-        update({ generationStatus: 'completed' })
-      }
-    }, 200)
+      setProgress(40)
+      setCurrentGenStep(2)
+      console.log('TTS completed:', ttsResult.audio_url, 'duration:', ttsResult.duration)
+
+      // Steps 3-5: 数字人口播 + 字幕 + 合成 — simulated
+      // (AI model integration handled by another colleague)
+      const simulateStep = (step: number, progressTarget: number, delayMs: number) =>
+        new Promise<void>((resolve) => {
+          const start = progress
+          const range = progressTarget - start
+          const interval = setInterval(() => {
+            setProgress((prev) => {
+              const next = prev + range * 0.08
+              return next >= progressTarget ? progressTarget : next
+            })
+          }, delayMs / 30)
+          setTimeout(() => {
+            clearInterval(interval)
+            setProgress(progressTarget)
+            setCurrentGenStep(step)
+            resolve()
+          }, delayMs)
+        })
+
+      await simulateStep(3, 65, 800)
+      await simulateStep(4, 85, 700)
+      await simulateStep(5, 100, 600)
+
+      setGenComplete(true)
+      setIsGenerating(false)
+      update({ generationStatus: 'completed' })
+    } catch (err: unknown) {
+      setIsGenerating(false)
+      const msg = err instanceof Error ? err.message : '未知错误'
+      console.error('Video generation failed:', msg)
+      setShowError(true)
+      update({ generationStatus: 'failed' })
+    }
   }
 
   const handleRetry = () => {
     setShowError(false)
     handleGenerate()
   }
-
-  useEffect(() => {
-    return () => {
-      if (progressRef.current) clearInterval(progressRef.current)
-    }
-  }, [])
 
   const stepStatuses = generationSteps.map((_, idx) => {
     if (idx < currentGenStep) return 'completed'
@@ -1961,7 +2117,12 @@ function Step5Preview({
                 <div className="flex items-start gap-3">
                   <FileText className="w-4 h-4 text-neutral-400 mt-0.5 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs text-neutral-500">脚本</span>
+                    <span className="text-xs text-neutral-500">
+                      脚本
+                      <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 text-[10px]">
+                        {state.scriptSource === 'saved' ? '历史记录' : state.scriptSource === 'ai' ? 'AI生成' : '手动输入'}
+                      </span>
+                    </span>
                     <p className="text-sm text-neutral-900 truncate">
                       {state.scriptTitle || state.scriptContent.slice(0, 40)}
                       {state.scriptContent.length > 40 && '...'}
@@ -1997,8 +2158,23 @@ function Step5Preview({
                   <div>
                     <span className="text-xs text-neutral-500">配音</span>
                     <p className="text-sm text-neutral-900">
-                      {state.selectedVoiceName ? `${state.selectedVoiceName} · ${state.voiceSpeed}x · ${state.emotionStyle}` : '未选择'}
+                      {state.selectedVoiceName
+                        ? `${state.selectedVoiceName} · ${state.voiceSpeed}x · ${state.emotionStyle}`
+                        : '未选择'}
                     </p>
+                    {state.selectedVoiceName && (
+                      <div className="flex gap-4 mt-1 flex-wrap">
+                        <span className="text-xs text-neutral-500">
+                          音调：{state.voicePitch > 0 ? `+${state.voicePitch}` : state.voicePitch}
+                        </span>
+                        <span className="text-xs text-neutral-500">
+                          标点停顿：{state.pauseAtPunctuation ? '开' : '关'}
+                        </span>
+                        <span className="text-xs text-neutral-500">
+                          段落停顿：{state.pauseAtParagraph ? '开' : '关'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -2043,7 +2219,7 @@ function Step5Preview({
                     <p className="text-sm text-neutral-900">
                       {state.backgroundTab === 'color'
                         ? `纯色 ${state.selectedColor}`
-                        : bgData?.name || '未选择'}
+                        : state.selectedBackgroundName || '未选择'}
                     </p>
                   </div>
                 </div>
@@ -2053,9 +2229,27 @@ function Step5Preview({
                   <Music className="w-4 h-4 text-neutral-400 flex-shrink-0" />
                   <div>
                     <span className="text-xs text-neutral-500">BGM</span>
-                    <p className="text-sm text-neutral-900">{bgmData?.name || '未选择'}</p>
+                    <p className="text-sm text-neutral-900">
+                      {state.selectedBgmName || '无背景音乐'}
+                    </p>
                   </div>
                 </div>
+
+                {/* Stickers */}
+                {state.stickersEnabled.length > 0 && (
+                  <div className="flex items-center gap-3">
+                    <Star className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                    <div>
+                      <span className="text-xs text-neutral-500">贴纸</span>
+                      <p className="text-sm text-neutral-900">
+                        {state.stickersEnabled
+                          .map((id) => stickerOptions.find((s) => s.id === id)?.name)
+                          .filter(Boolean)
+                          .join('、')}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
