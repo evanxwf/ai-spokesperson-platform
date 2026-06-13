@@ -129,15 +129,13 @@ export default function LinkExtractTab() {
                                 <span
                                     className={cn(
                                         'w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold',
-                                        step !== 'input' && i === 0
-                                            ? 'bg-success/10 text-success'
-                                            : step === 'extracting' && i === 0
-                                              ? 'bg-[#7CB8F5]/10 text-[#7CB8F5]'
-                                              : (step === 'extracted' || step === 'rewriting' || step === 'rewritten') && i <= 1
+                                        i === 0 && step !== 'input'
+                                            ? step === 'extracting' ? 'bg-[#7CB8F5]/10 text-[#7CB8F5]' : 'bg-success/10 text-success'
+                                            : i === 1 && (step === 'extracted' || step === 'rewriting' || step === 'rewritten')
                                                 ? 'bg-success/10 text-success'
-                                                : step === 'rewritten' && i === 2
-                                                  ? 'bg-success/10 text-success'
-                                                  : 'bg-neutral-100 text-neutral-400',
+                                                : i === 2 && step === 'rewritten'
+                                                    ? 'bg-success/10 text-success'
+                                                    : 'bg-neutral-100 text-neutral-400',
                                     )}
                                 >
                                     {((step !== 'input' && i === 0) || (step === 'extracted' || step === 'rewriting' || step === 'rewritten') && i <= 1 || step === 'rewritten' && i === 2)
@@ -198,7 +196,7 @@ export default function LinkExtractTab() {
                     </motion.button>
 
                     {/* Error message */}
-                    {errorMessage && step !== 'input' && (
+                    {errorMessage && (
                         <div className="mb-5 p-3 bg-error/5 border border-error/20 rounded-lg flex items-start gap-2">
                             <p className="text-sm text-error">{errorMessage}</p>
                             <button
