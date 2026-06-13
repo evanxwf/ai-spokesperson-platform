@@ -90,3 +90,44 @@ async def download_video(video_id: str):
             filename=filename,
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+
+
+# ── Douyin video download endpoint ──
+
+from pydantic import BaseModel as PydanticBaseModel
+
+
+class DownloadLinkRequest(PydanticBaseModel):
+    url: str
+
+
+class DownloadLinkResponse(PydanticBaseModel):
+    video_url: str
+    cover_url: str = ""
+    title: str = ""
+    duration: int = 0
+    author: str = ""
+    video_id: str = ""
+
+
+@router.post("/videos/download-from-link", response_model=DownloadLinkResponse)
+async def download_from_link(req: DownloadLinkRequest):
+    """Download a Douyin video from a share link and store in MinIO."""
+    import re
+    if not re.search(r"(v\.douyin\.com|douyin\.com/)", req.url):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="链接格式不正确，请粘贴抖音分享链接")
+
+    from app.services.douyin_download_service import douyin_download_service
+    try:
+        result = await douyin_download_service.download_from_link(req.url)
+        return DownloadLinkResponse(**result)
+    except ValueError as e:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail=str(e))
+    except RuntimeError as e:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")

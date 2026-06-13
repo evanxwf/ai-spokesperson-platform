@@ -78,15 +78,10 @@ async def delete_script(script_id: str, db: AsyncSession = Depends(get_db)):
         return JSONResponse({"detail": "Script not found"}, status_code=404)
 
 
-# ── Extract & Rewrite endpoints ──
+# ── Rewrite endpoint ──
 
 from pydantic import BaseModel
-from app.services.extract_service import extract_from_link
 from app.services.rewrite_service import rewrite_service
-
-
-class ExtractRequest(BaseModel):
-    url: str
 
 
 class RewriteRequest(BaseModel):
@@ -95,25 +90,6 @@ class RewriteRequest(BaseModel):
     target_style: str | None = None
     industry: str | None = None
     version_count: int = 3
-
-
-@router.post("/scripts/extract")
-async def extract_script(req: ExtractRequest):
-    """从抖音链接提取文案"""
-    import re
-    if not re.search(r"(v\.douyin\.com|douyin\.com/video/)", req.url):
-        from fastapi import HTTPException
-        raise HTTPException(status_code=400, detail="链接格式不正确，请粘贴抖音分享链接")
-
-    try:
-        result = await extract_from_link(req.url)
-        return result
-    except ValueError as e:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail=str(e))
-    except Exception as e:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=502, detail=f"第三方服务暂时不可用: {str(e)}")
 
 
 @router.post("/scripts/rewrite")
