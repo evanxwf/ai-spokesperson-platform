@@ -832,3 +832,83 @@ const MOCK_TREND_DATA: TrendItem[] = [
 export async function getActivityTrend(_days?: number): Promise<TrendItem[]> {
     return [...MOCK_TREND_DATA];
 }
+
+// ---- Extract types ----
+
+export interface ExtractRequest {
+    url: string;
+}
+
+export interface ExtractResponse {
+    id: string;
+    source_url: string;
+    source_platform: string;
+    video_info: {
+        title: string;
+        description: string;
+        hashtags: string[];
+        duration: number;
+        cover_url: string;
+    };
+    voiceover_text: string;
+    subtitle_text: string;
+    extracted_at: string;
+}
+
+export async function extractScript(url: string): Promise<ExtractResponse> {
+    const res = await fetch(`${API_BASE}/scripts/extract`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Extract failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+// ---- Rewrite types ----
+
+export type RewriteMode = 'style_switch' | 'dedup' | 'expand' | 'extract_sell';
+
+export interface RewriteRequest {
+    source_text: string;
+    mode: RewriteMode;
+    target_style?: string;
+    industry?: string;
+    version_count?: number;
+}
+
+export interface RewriteScriptItem {
+    version: string;
+    title: string;
+    hook: string;
+    body: string;
+    cta: string;
+    word_count: number;
+    keywords_highlight: string[];
+}
+
+export interface RewriteResponse {
+    id: string;
+    scripts: RewriteScriptItem[];
+    titles: string[];
+    cover_text: string;
+    hashtags: string[];
+    cost: number;
+    latency_ms: number;
+}
+
+export async function rewriteScript(request: RewriteRequest): Promise<RewriteResponse> {
+    const res = await fetch(`${API_BASE}/scripts/rewrite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Rewrite failed: ${res.status}`);
+    }
+    return res.json();
+}
