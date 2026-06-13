@@ -122,7 +122,8 @@ export interface WizardState {
   selectedAvatarPreviewUrl: string
 
   // Step 3: Voice
-  selectedVoiceId: number
+  selectedVoiceId: string | null
+  selectedVoiceName: string
   voiceSpeed: number
   voicePitch: number
   emotionStyle: string
@@ -154,7 +155,8 @@ export const initialWizardState: WizardState = {
   selectedAvatarName: '',
   selectedAvatarPreviewUrl: '',
 
-  selectedVoiceId: 3,
+  selectedVoiceId: null,
+  selectedVoiceName: '',
   voiceSpeed: 1.0,
   voicePitch: 0,
   emotionStyle: '平稳',

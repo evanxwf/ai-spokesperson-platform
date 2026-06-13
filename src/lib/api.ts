@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8000/api/v1';
+export const API_BASE = 'http://localhost:8000/api/v1';
 
 export interface ScriptGenerateRequest {
     industry: string;
@@ -469,6 +469,63 @@ export async function cancelTask(taskId: string): Promise<void> {
         const err = await res.json();
         throw new Error(err.detail || `Cancel failed: ${res.status}`);
     }
+}
+
+// ---- TTS types ----
+
+export interface TTSVoice {
+    id: string;
+    name: string;
+    provider: string;
+    gender: string;
+    style: string;
+    language: string;
+    preview_url: string | null;
+}
+
+export interface TTSSynthesizeRequest {
+    script_id?: string;
+    text?: string;
+    voice_id: string;
+    provider?: string;
+    speed?: number;
+    pitch?: number;
+    emotion?: string;
+    pause_config?: Record<string, unknown>;
+}
+
+export interface TTSSynthesizeResponse {
+    id: string;
+    audio_url: string;
+    duration: number;
+    waveform_data: number[];
+    cost: number;
+    latency_ms: number;
+}
+
+// ---- TTS API functions ----
+
+export async function getTTSVoices(provider = 'mock', language = 'zh'): Promise<TTSVoice[]> {
+    const params = new URLSearchParams({ provider, language });
+    const res = await fetch(`${API_BASE}/tts/voices?${params}`);
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `List voices failed: ${res.status}`);
+    }
+    return res.json();
+}
+
+export async function synthesizeTTS(request: TTSSynthesizeRequest): Promise<TTSSynthesizeResponse> {
+    const res = await fetch(`${API_BASE}/tts/synthesize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Synthesize failed: ${res.status}`);
+    }
+    return res.json();
 }
 
 // ---- Task status helpers ----

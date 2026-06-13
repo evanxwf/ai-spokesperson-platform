@@ -35,7 +35,6 @@ import {
 import { cn } from '@/lib/utils'
 import { videoTemplates } from '@/lib/mockData'
 import {
-  voicePresets,
   emotionStyles,
   bgmOptions,
   backgroundOptions,
@@ -52,8 +51,11 @@ import {
   createAvatar,
   deleteAvatar,
   listAssets,
+  getTTSVoices,
+  synthesizeTTS,
+  API_BASE,
 } from '@/lib/api'
-import type { HistoryDisplayItem, AvatarItem, AssetItem } from '@/lib/api'
+import type { HistoryDisplayItem, AvatarItem, AssetItem, TTSVoice } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -988,14 +990,58 @@ function Step3Voice({
   onNext: () => void
   onPrev: () => void
 }) {
-  const [playingVoice, setPlayingVoice] = useState<number | null>(null)
+  const [voices, setVoices] = useState<TTSVoice[]>([])
+  const [loadingVoices, setLoadingVoices] = useState(true)
+  const [playingVoice, setPlayingVoice] = useState<string | null>(null)
+  const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null)
 
-  const handlePlayVoice = (voiceId: number) => {
-    if (playingVoice === voiceId) {
+  // Fetch voices from API on mount
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoadingVoices(true)
+      try {
+        const data = await getTTSVoices()
+        if (!cancelled) setVoices(data)
+      } catch { /* keep empty */ }
+      if (!cancelled) setLoadingVoices(false)
+    }
+    load()
+    return () => {
+      cancelled = true
+      if (audioElement) {
+        audioElement.pause()
+        audioElement.src = ''
+      }
+    }
+  }, [])
+
+  const handlePlayVoice = async (voice: TTSVoice) => {
+    // Stop current playback
+    if (audioElement) {
+      audioElement.pause()
+      audioElement.src = ''
+    }
+
+    if (playingVoice === voice.id) {
       setPlayingVoice(null)
-    } else {
-      setPlayingVoice(voiceId)
-      setTimeout(() => setPlayingVoice(null), 3000)
+      return
+    }
+
+    setPlayingVoice(voice.id)
+    try {
+      const result = await synthesizeTTS({
+        voice_id: voice.id,
+        text: '你好，欢迎使用AI口播短视频生成平台。我是' + voice.name + '，这是音色试听。',
+        speed: state.voiceSpeed,
+      })
+      const audio = new Audio(`${API_BASE}/tts/${result.id}/preview`)
+      audio.onended = () => setPlayingVoice(null)
+      audio.onerror = () => setPlayingVoice(null)
+      setAudioElement(audio)
+      audio.play()
+    } catch {
+      setPlayingVoice(null)
     }
   }
 
@@ -1018,64 +1064,76 @@ function Step3Voice({
       <Card className="p-6 rounded-2xl border border-neutral-200 bg-white shadow-card">
         {/* Voice Selection */}
         <h3 className="text-[22px] font-semibold text-neutral-900 mb-5">选择配音音色</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
-          {voicePresets.map((voice, idx) => (
-            <motion.div
-              key={voice.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.06, duration: 0.3 }}
-              onClick={() => update({ selectedVoiceId: voice.id })}
-              className={cn(
-                'flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200',
-                state.selectedVoiceId === voice.id
-                  ? 'border-primary-500 bg-primary-50'
-                  : 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-neutral-50',
-              )}
-            >
-              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                <Mic className="w-5 h-5 text-primary-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold text-neutral-900">{voice.name}</p>
-                  <Badge variant="secondary" className="text-[10px]">
-                    {voice.gender}
-                  </Badge>
-                </div>
-                <p className="text-xs text-neutral-500 mt-0.5">{voice.description}</p>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handlePlayVoice(voice.id)
-                }}
+
+        {loadingVoices ? (
+          <div className="text-center py-8 text-neutral-400 mb-8">
+            <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
+            加载音色列表...
+          </div>
+        ) : voices.length === 0 ? (
+          <div className="text-center py-8 text-neutral-400 mb-8">暂无可用音色</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
+            {voices.map((voice, idx) => (
+              <motion.div
+                key={voice.id}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.06, duration: 0.3 }}
+                onClick={() => update({ selectedVoiceId: voice.id, selectedVoiceName: voice.name })}
                 className={cn(
-                  'p-2 rounded-full transition-all flex-shrink-0',
-                  playingVoice === voice.id
-                    ? 'bg-primary-500 text-white animate-pulse'
-                    : 'bg-neutral-100 text-neutral-500 hover:bg-primary-100 hover:text-primary-500',
-                )}
-              >
-                {playingVoice === voice.id ? (
-                  <Pause className="w-3.5 h-3.5" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
-                )}
-              </button>
-              <div
-                className={cn(
-                  'w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors',
+                  'flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200',
                   state.selectedVoiceId === voice.id
-                    ? 'border-primary-500 bg-primary-500'
-                    : 'border-neutral-300',
+                    ? 'border-primary-500 bg-primary-50'
+                    : 'border-neutral-200 bg-white hover:border-primary-300 hover:bg-neutral-50',
                 )}
               >
-                {state.selectedVoiceId === voice.id && <Check className="w-2.5 h-2.5 text-white" />}
-              </div>
-            </motion.div>
-          ))}
-        </div>
+                <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
+                  <Mic className="w-5 h-5 text-primary-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-neutral-900">{voice.name}</p>
+                    <Badge variant="secondary" className="text-[10px]">
+                      {voice.gender === 'female' ? '女' : voice.gender === 'male' ? '男' : voice.gender}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    {voice.style}
+                  </p>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handlePlayVoice(voice)
+                  }}
+                  className={cn(
+                    'p-2 rounded-full transition-all flex-shrink-0',
+                    playingVoice === voice.id
+                      ? 'bg-primary-500 text-white animate-pulse'
+                      : 'bg-neutral-100 text-neutral-500 hover:bg-primary-100 hover:text-primary-500',
+                  )}
+                >
+                  {playingVoice === voice.id ? (
+                    <Pause className="w-3.5 h-3.5" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <div
+                  className={cn(
+                    'w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors',
+                    state.selectedVoiceId === voice.id
+                      ? 'border-primary-500 bg-primary-500'
+                      : 'border-neutral-300',
+                  )}
+                >
+                  {state.selectedVoiceId === voice.id && <Check className="w-2.5 h-2.5 text-white" />}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
 
         {/* Voice Parameters */}
         <div className="space-y-6 border-t border-neutral-100 pt-6">
@@ -1644,7 +1702,6 @@ function Step5Preview({
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const templateData = videoTemplates.find((t) => t.id === state.selectedTemplateId)
-  const voiceData = voicePresets.find((v) => v.id === state.selectedVoiceId)
   const bgmData = bgmOptions.find((b) => b.id === state.selectedBgmId)
   const bgData = backgroundOptions.find((b) => b.id === state.selectedBackgroundId)
 
@@ -1788,7 +1845,7 @@ function Step5Preview({
                   <div>
                     <span className="text-xs text-neutral-500">配音</span>
                     <p className="text-sm text-neutral-900">
-                      {voiceData ? `${voiceData.name} · ${state.voiceSpeed}x · ${state.emotionStyle}` : '未选择'}
+                      {state.selectedVoiceName ? `${state.selectedVoiceName} · ${state.voiceSpeed}x · ${state.emotionStyle}` : '未选择'}
                     </p>
                   </div>
                 </div>
