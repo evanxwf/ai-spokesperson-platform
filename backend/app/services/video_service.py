@@ -191,8 +191,10 @@ class VideoService:
             logger.info("[%s] Pipeline complete → %s", job_id, final_url)
 
         except Exception as exc:
-            logger.error("[%s] Pipeline failed: %s", job_id, exc)
-            await self._update_status(job_id, "failed", PROGRESS_MAP["failed"], error=str(exc))
+            logger.error("[%s] Pipeline failed: %s %s", job_id, type(exc).__name__, exc)
+            import traceback
+            traceback.print_exc()
+            await self._update_status(job_id, "failed", PROGRESS_MAP["failed"], error=f"{type(exc).__name__}: {exc}")
 
     # ------------------------------------------------------------------
     # Helpers
