@@ -152,13 +152,15 @@ class DouyinDownloadService:
         # Follow redirect for v.douyin.com short links
         if "v.douyin.com" in url:
             try:
-                resp = await client.get(url, follow_redirects=False)
-                resolved = resp.headers.get("location", "")
-                if resolved:
-                    logger.info("Resolved short link: %s", resolved)
+                resp = await client.get(url, follow_redirects=True)
+                resolved = str(resp.url)
+                if resolved and resolved != url:
+                    logger.info("Resolved short link: %s -> %s", url[:60], resolved[:120])
                     url = resolved
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning("Failed to resolve short link %s: %s", url[:60], e)
+
+        logger.info("Extracting video ID from: %s", url[:200])
 
         # Try each pattern
         for pattern in DOUYIN_VIDEO_ID_PATTERNS:

@@ -35,15 +35,24 @@ export default function LinkExtractTab() {
 
     const urlValid = isValidDouyinUrl(url);
 
+    // Extract just the URL from mobile share text (e.g. "文案... https://v.douyin.com/xxx/ ...extra")
+    const extractUrl = (text: string): string => {
+        const m = text.match(/(https?:\/\/[^\s]+)/g);
+        if (!m) return text;
+        const douyinUrl = m.find((u) => isValidDouyinUrl(u));
+        return douyinUrl || m[0];
+    };
+
     const handleDownload = useCallback(async () => {
         if (!urlValid) {
             toast.error('链接格式不正确', { description: '请粘贴抖音分享链接' });
             return;
         }
+        const cleanUrl = extractUrl(url);
         setStep('downloading');
         setErrorMessage(null);
         try {
-            const result = await downloadVideo(url);
+            const result = await downloadVideo(cleanUrl);
             setVideoInfo(result);
             setStep('downloaded');
             toast.success('视频下载完成');

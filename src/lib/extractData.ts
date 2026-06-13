@@ -101,6 +101,7 @@ const DOUYIN_LINK_PATTERNS = [
     /v\.douyin\.com\/[A-Za-z0-9_-]+\/?/,
     /douyin\.com\/video\/\d+/,
     /douyin\.com\/user\/[A-Za-z0-9_-]+/,
+    /iesdouyin\.com\/share\//,
 ];
 
 export function isValidDouyinUrl(url: string): boolean {

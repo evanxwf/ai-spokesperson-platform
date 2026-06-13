@@ -122,7 +122,7 @@ export default function ScriptStudio() {
   /* ─ copy feedback ─ */
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
-  const [activeTab, setActiveTab] = useState<'generate' | 'extract'>('generate')
+  const [activeTab, setActiveTab] = useState<'generate' | 'extract'>('extract')
 
   /* ─ validation ─ */
   const canGenerate = selectedIndustry && selectedStyle && productInfo.trim().length > 5
