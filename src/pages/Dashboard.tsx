@@ -50,13 +50,23 @@ import {
   currentUser,
   getGreeting,
   formatCurrentDate,
-  statsData,
-  activityChartData,
-  recentProjectsDetailed,
-  recentTasks,
   quickTips,
   upgradeData,
 } from '@/lib/dashboardData'
+import {
+  getDashboardStats,
+  getActivityTrend,
+  listTasks,
+  listBatchJobs,
+  normalizeTaskStatus,
+  taskStatusLabel,
+} from '@/lib/api'
+import type {
+  DashboardStats,
+  TrendItem,
+  TaskItem,
+  BatchJobItem,
+} from '@/lib/api'
 
 /* ------------------------------------------------------------------ */
 /*  Animation variants                                                */
@@ -230,71 +240,6 @@ function StatCard({
 /*  ProjectCard component                                             */
 /* ------------------------------------------------------------------ */
 
-function ProjectCard({ project, index }: { project: typeof recentProjectsDetailed[0]; index: number }) {
-  const navigate = useNavigate()
-  const progressPercent = Math.round((project.progress.current / project.progress.total) * 100)
-
-  return (
-    <motion.div
-      custom={index}
-      variants={fadeUp}
-      initial="hidden"
-      animate="visible"
-    >
-      <Card
-        className="overflow-hidden border border-[#e2e8f0] shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-250 rounded-xl cursor-pointer"
-        onClick={() => navigate('/video-creation')}
-      >
-        {/* Thumbnail */}
-        <div className="relative h-32 bg-gradient-to-br from-[#3D3A5C] to-[#5B5590] overflow-hidden">
-          <div className="absolute inset-0 opacity-30 bg-[url('/template-ecommerce.jpg')] bg-cover bg-center" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-          <div className="absolute top-3 left-3">
-            <StatusBadge status={project.status} />
-          </div>
-        </div>
-
-        {/* Content */}
-        <CardContent className="p-5">
-          <h5 className="text-lg font-semibold text-[#1E1E2E] mb-1">{project.title}</h5>
-          <p className="text-xs text-[#64748b] mb-3">{project.meta}</p>
-
-          {/* Progress */}
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-[#64748b]">
-              {project.progress.current}/{project.progress.total} 已完成
-            </span>
-            <span className="text-xs font-medium text-[#334155]">{progressPercent}%</span>
-          </div>
-          <div className="w-full h-1 bg-[#e2e8f0] rounded-full overflow-hidden mb-4">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#7CB8F5] via-[#9B8EC4] to-[#F0A0B0]"
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: 1, delay: 0.5 }}
-            />
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between">
-            <div className="flex -space-x-2">
-              {project.collaborators.map((name, i) => (
-                <div
-                  key={i}
-                  className="w-7 h-7 rounded-full bg-gradient-brand flex items-center justify-center text-white text-xs font-medium border-2 border-white"
-                  style={{ background: 'linear-gradient(135deg, #7CB8F5, #9B8EC4)' }}
-                >
-                  {name}
-                </div>
-              ))}
-            </div>
-            <span className="text-sm text-[#7CB8F5] font-medium hover:underline">编辑</span>
-          </div>
-        </CardContent>
-      </Card>
-    </motion.div>
-  )
-}
 
 /* ------------------------------------------------------------------ */
 /*  Main Dashboard Page                                               */
@@ -304,6 +249,42 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const greeting = getGreeting()
   const currentDate = formatCurrentDate()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [trend, setTrend] = useState<TrendItem[]>([])
+  const [tasks, setTasks] = useState<TaskItem[]>([])
+  const [batches, setBatches] = useState<BatchJobItem[]>([])
+
+  useEffect(() => {
+      let cancelled = false
+      async function fetchData() {
+          setLoading(true)
+          setError(null)
+          try {
+              const [s, t, taskRes, batchRes] = await Promise.all([
+                  getDashboardStats(),
+                  getActivityTrend(7),
+                  listTasks(1, 5),
+                  listBatchJobs(1, 3),
+              ])
+              if (!cancelled) {
+                  setStats(s)
+                  setTrend(t)
+                  setTasks(taskRes.items)
+                  setBatches(batchRes.items)
+              }
+          } catch (e) {
+              if (!cancelled) {
+                  setError(e instanceof Error ? e.message : '加载失败')
+              }
+          } finally {
+              if (!cancelled) setLoading(false)
+          }
+      }
+      fetchData()
+      return () => { cancelled = true }
+  }, [])
 
   const handleAction = (action: string) => {
     // eslint-disable-next-line no-console
@@ -311,50 +292,69 @@ export default function Dashboard() {
   }
 
   /* ---- Stats configuration ---- */
-  const statCards = [
+  const statCards = stats ? [
     {
-      value: statsData.monthlyVideos.value,
-      label: statsData.monthlyVideos.label,
-      subtext: statsData.monthlyVideos.subtext,
-      trend: statsData.monthlyVideos.trend,
+      value: stats.monthlyVideos,
+      label: '本月生成视频',
+      subtext: '较上月',
+      trend: stats.monthlyTrend,
       icon: <Video className="w-6 h-6 text-[#7CB8F5]" />,
       iconBg: 'bg-[#F0F5FF]',
-      valueColor: 'gradient-text',
+      valueColor: 'gradient-text' as const,
     },
     {
-      value: statsData.remainingQuota.value,
-      label: statsData.remainingQuota.label,
-      subtext: statsData.remainingQuota.subtext,
+      value: stats.remainingQuota,
+      label: '本月剩余额度',
+      subtext: `总额度 ${stats.totalQuota}条/月`,
       icon: <CreditCard className="w-6 h-6 text-[#9B8EC4]" />,
       iconBg: 'bg-[#9B8EC4]/10',
-      valueColor: '#9B8EC4',
-      progress: { current: 47, total: 100 },
+      valueColor: '#9B8EC4' as const,
+      progress: { current: stats.totalQuota - stats.remainingQuota, total: stats.totalQuota },
     },
     {
-      value: statsData.activeTasks.value,
-      label: statsData.activeTasks.label,
-      subtext: statsData.activeTasks.subtext,
+      value: stats.activeTaskCount,
+      label: '进行中的任务',
+      subtext: `${stats.pendingTaskCount}个排队中`,
       icon: <Loader2 className="w-6 h-6 text-[#06b6d4] animate-spin" />,
       iconBg: 'bg-[#06b6d4]/10',
-      valueColor: '#06b6d4',
+      valueColor: '#06b6d4' as const,
     },
     {
-      value: statsData.availableAvatars.value,
-      label: statsData.availableAvatars.label,
-      subtext: statsData.availableAvatars.subtext,
+      value: stats.avatarCount,
+      label: '可用数字人',
+      subtext: `共${stats.templateCount}个模板 · ${stats.assetCount}个素材`,
       icon: <Users className="w-6 h-6 text-[#f59e0b]" />,
       iconBg: 'bg-[#f59e0b]/10',
-      valueColor: '#f59e0b',
+      valueColor: '#f59e0b' as const,
     },
-  ]
+  ] : []
 
   /* ---- Task action handler ---- */
-  const handleTaskAction = (taskId: number, action: string) => {
+  const handleTaskAction = (taskId: string, action: string) => {
     handleAction(`${action} task #${taskId}`)
   }
 
   return (
     <div className="p-6 lg:p-8 max-w-[1200px] mx-auto">
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 p-4 bg-[#ef4444]/10 border border-[#ef4444]/20 rounded-xl flex items-center justify-between"
+        >
+          <span className="text-sm text-[#ef4444]">数据加载失败：{error}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10"
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw className="w-3.5 h-3.5 mr-1" />
+            重试
+          </Button>
+        </motion.div>
+      )}
+
       {/* ============================================================ */}
       {/* SECTION 1: Welcome Header                                    */}
       {/* ============================================================ */}
@@ -370,7 +370,7 @@ export default function Dashboard() {
               {greeting}，{currentUser.name}
             </h2>
             <p className="text-base text-[#64748b] mt-1">
-              今天是 {currentDate} · 本月已生成 {statsData.monthlyVideos.value} 条视频
+              今天是 {currentDate} · 本月已生成 {stats?.monthlyVideos ?? '--'} 条视频
             </p>
           </div>
 
@@ -479,9 +479,70 @@ export default function Dashboard() {
           animate="visible"
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
         >
-          {recentProjectsDetailed.map((project, i) => (
-            <ProjectCard key={project.id} project={project} index={i} />
-          ))}
+          {batches.length > 0 ? (
+            batches.map((batch, i) => {
+              const progressPercent = batch.total_jobs > 0
+                ? Math.round((batch.completed_jobs / batch.total_jobs) * 100)
+                : 0
+              const statusMap: Record<string, 'completed' | 'processing' | 'pending' | 'failed'> = {
+                completed: 'completed',
+                processing: 'processing',
+                pending: 'pending',
+                failed: 'failed',
+                cancelled: 'failed',
+              }
+              const mappedStatus = statusMap[batch.status] || 'pending'
+              return (
+                <motion.div
+                  key={batch.id}
+                  custom={i}
+                  variants={fadeUp}
+                  initial="hidden"
+                  animate="visible"
+                >
+                  <Card
+                    className="overflow-hidden border border-[#e2e8f0] shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-250 rounded-xl cursor-pointer"
+                    onClick={() => navigate('/batch-jobs')}
+                  >
+                    <div className="relative h-32 bg-gradient-to-br from-[#3D3A5C] to-[#5B5590] overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                      <div className="absolute top-3 left-3">
+                        <StatusBadge status={mappedStatus} />
+                      </div>
+                    </div>
+                    <CardContent className="p-5">
+                      <h5 className="text-lg font-semibold text-[#1E1E2E] mb-1">{batch.name}</h5>
+                      <p className="text-xs text-[#64748b] mb-3">
+                        {batch.total_jobs}条视频 · {new Date(batch.created_at).toLocaleDateString('zh-CN')}
+                      </p>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs text-[#64748b]">
+                          {batch.completed_jobs}/{batch.total_jobs} 已完成
+                        </span>
+                        <span className="text-xs font-medium text-[#334155]">{progressPercent}%</span>
+                      </div>
+                      <div className="w-full h-1 bg-[#e2e8f0] rounded-full overflow-hidden mb-4">
+                        <motion.div
+                          className="h-full rounded-full bg-gradient-to-r from-[#7CB8F5] via-[#9B8EC4] to-[#F0A0B0]"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progressPercent}%` }}
+                          transition={{ duration: 1, delay: 0.5 }}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )
+            })
+          ) : (
+            <div className="col-span-full text-center py-12 text-[#64748b]">
+              {loading ? (
+                <Loader2 className="w-6 h-6 mx-auto animate-spin" />
+              ) : (
+                <p>暂无项目，前往<button onClick={() => navigate('/batch-jobs')} className="text-[#7CB8F5] hover:underline mx-1">批量生成</button>创建第一个</p>
+              )}
+            </div>
+          )}
         </motion.div>
       </motion.div>
 
@@ -522,67 +583,86 @@ export default function Dashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentTasks.map((task, i) => (
-                    <motion.tr
-                      key={task.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.5 + i * 0.06, duration: 0.4 }}
-                      className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition-colors"
-                    >
-                      <TableCell className="text-sm text-[#1E1E2E] font-medium">{task.name}</TableCell>
-                      <TableCell className="text-sm text-[#64748b]">{task.type}</TableCell>
-                      <TableCell>
-                        <TaskStatusBadge status={task.status} />
+                  {tasks.length > 0 ? (
+                    tasks.map((task, i) => {
+                      const normalizedStatus = normalizeTaskStatus(task.status)
+                      const timeLabel = task.completed_at
+                        ? new Date(task.completed_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+                        : taskStatusLabel[task.status] || task.status
+                      const typeLabel = task.type === 'batch' ? (task.batch_name || '批量生成') : '单条生成'
+                      return (
+                        <motion.tr
+                          key={task.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.5 + i * 0.06, duration: 0.4 }}
+                          className="border-b border-[#f1f5f9] hover:bg-[#f8fafc] transition-colors"
+                        >
+                          <TableCell className="text-sm text-[#1E1E2E] font-medium">{task.name}</TableCell>
+                          <TableCell className="text-sm text-[#64748b]">{typeLabel}</TableCell>
+                          <TableCell>
+                            <TaskStatusBadge status={normalizedStatus} />
+                          </TableCell>
+                          <TableCell className="text-sm text-[#64748b]">{timeLabel}</TableCell>
+                          <TableCell className="text-right">
+                            {normalizedStatus === 'completed' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-[#7CB8F5] hover:bg-[#F0F5FF]"
+                                onClick={() => handleTaskAction(task.id, 'download')}
+                              >
+                                <Download className="w-3.5 h-3.5 mr-1" />
+                                下载
+                              </Button>
+                            )}
+                            {normalizedStatus === 'processing' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-[#3b82f6] hover:bg-[#3b82f6]/10"
+                                onClick={() => handleTaskAction(task.id, 'view')}
+                              >
+                                查看
+                              </Button>
+                            )}
+                            {normalizedStatus === 'pending' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-[#ef4444] hover:bg-[#ef4444]/10"
+                                onClick={() => handleTaskAction(task.id, 'cancel')}
+                              >
+                                <X className="w-3.5 h-3.5 mr-1" />
+                                取消
+                              </Button>
+                            )}
+                            {normalizedStatus === 'failed' && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10"
+                                onClick={() => handleTaskAction(task.id, 'retry')}
+                              >
+                                <RefreshCw className="w-3.5 h-3.5 mr-1" />
+                                重试
+                              </Button>
+                            )}
+                          </TableCell>
+                        </motion.tr>
+                      )
+                    })
+                  ) : (
+                    <tr>
+                      <TableCell colSpan={5} className="text-center py-8 text-[#64748b]">
+                        {loading ? (
+                          <Loader2 className="w-5 h-5 mx-auto animate-spin" />
+                        ) : (
+                          '暂无任务'
+                        )}
                       </TableCell>
-                      <TableCell className="text-sm text-[#64748b]">{task.time}</TableCell>
-                      <TableCell className="text-right">
-                        {task.status === 'completed' && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 text-[#7CB8F5] hover:bg-[#F0F5FF]"
-                            onClick={() => handleTaskAction(task.id, 'download')}
-                          >
-                            <Download className="w-3.5 h-3.5 mr-1" />
-                            下载
-                          </Button>
-                        )}
-                        {task.status === 'processing' && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 text-[#3b82f6] hover:bg-[#3b82f6]/10"
-                            onClick={() => handleTaskAction(task.id, 'view')}
-                          >
-                            查看
-                          </Button>
-                        )}
-                        {task.status === 'pending' && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 text-[#ef4444] hover:bg-[#ef4444]/10"
-                            onClick={() => handleTaskAction(task.id, 'cancel')}
-                          >
-                            <X className="w-3.5 h-3.5 mr-1" />
-                            取消
-                          </Button>
-                        )}
-                        {task.status === 'failed' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10"
-                            onClick={() => handleTaskAction(task.id, 'retry')}
-                          >
-                            <RefreshCw className="w-3.5 h-3.5 mr-1" />
-                            重试
-                          </Button>
-                        )}
-                      </TableCell>
-                    </motion.tr>
-                  ))}
+                    </tr>
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -659,10 +739,10 @@ export default function Dashboard() {
 
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={activityChartData} barCategoryGap="20%">
+                <BarChart data={trend} barCategoryGap="20%">
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
                   <XAxis
-                    dataKey="day"
+                    dataKey="date"
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: '#64748b', fontSize: 12 }}
@@ -684,7 +764,7 @@ export default function Dashboard() {
                     formatter={(value: number) => [`${value} 条`, '视频数']}
                   />
                   <Bar
-                    dataKey="videos"
+                    dataKey="count"
                     fill="url(#barGradient)"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
