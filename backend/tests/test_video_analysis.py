@@ -17,3 +17,11 @@ async def test_mock_asr_returns_transcript():
     assert t.text
     assert isinstance(t.segments, list) and t.segments
     assert {"begin_ms","end_ms","text"} <= set(t.segments[0].keys())
+
+
+@pytest.mark.asyncio
+async def test_mock_vision_describes_frames():
+    from app.providers.vision.mock import MockVisionProvider
+    p = MockVisionProvider()
+    out = await p.analyze_frames(["http://minio/x.jpg"], "描述画面卖点")
+    assert isinstance(out, str) and out
