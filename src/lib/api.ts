@@ -803,34 +803,28 @@ export interface TrendItem {
 
 // ---- Dashboard API functions ----
 
-const MOCK_DASHBOARD_STATS: DashboardStats = {
-    monthlyVideos: 47,
-    monthlyTrend: 12,
-    remainingQuota: 53,
-    totalQuota: 100,
-    activeTaskCount: 3,
-    pendingTaskCount: 2,
-    avatarCount: 8,
-    assetCount: 24,
-    templateCount: 6,
-};
-
 export async function getDashboardStats(): Promise<DashboardStats> {
-    return { ...MOCK_DASHBOARD_STATS };
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`${API_BASE}/dashboard/stats`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Stats fetch failed: ${res.status}`);
+    }
+    return res.json();
 }
 
-const MOCK_TREND_DATA: TrendItem[] = [
-    { date: '06/07', count: 5 },
-    { date: '06/08', count: 8 },
-    { date: '06/09', count: 12 },
-    { date: '06/10', count: 6 },
-    { date: '06/11', count: 9 },
-    { date: '06/12', count: 4 },
-    { date: '06/13', count: 3 },
-];
-
-export async function getActivityTrend(_days?: number): Promise<TrendItem[]> {
-    return [...MOCK_TREND_DATA];
+export async function getActivityTrend(days: number = 7): Promise<TrendItem[]> {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`${API_BASE}/dashboard/trend?days=${days}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `Trend fetch failed: ${res.status}`);
+    }
+    return res.json();
 }
 
 // ---- Video Download types ----
