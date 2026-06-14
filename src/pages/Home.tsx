@@ -127,10 +127,10 @@ function HeroSection() {
           className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <Link
-            to="/dashboard"
+            to="/login"
             className="inline-flex items-center justify-center h-12 sm:h-14 px-8 text-base sm:text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
-            免费开始制作
+            登录使用
           </Link>
           <button className="inline-flex items-center gap-2 h-12 sm:h-14 px-6 text-base font-medium text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 rounded-xl transition-all duration-200">
             <PlayCircle className="w-5 h-5" />
@@ -371,10 +371,10 @@ function WorkflowSection() {
         {/* CTA */}
         <motion.div variants={staggerChild} className="text-center mt-12">
           <Link
-            to="/dashboard"
+            to="/login"
             className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
-            立即体验
+            登录使用
           </Link>
         </motion.div>
       </SectionReveal>
@@ -629,10 +629,10 @@ function CTASection() {
           className="mt-10"
         >
           <Link
-            to="/dashboard"
+            to="/login"
             className="inline-flex items-center justify-center h-14 px-10 text-lg font-semibold text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.97] shadow-md hover:shadow-lg"
           >
-            免费注册，立即制作
+            登录使用
           </Link>
         </motion.div>
         <motion.p

@@ -10,13 +10,14 @@ import Login from './pages/Login'
 import Points from './pages/Points'
 import AdminPoints from './pages/AdminPoints'
 import Layout from './components/Layout'
+import AuthGuard from './components/AuthGuard'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
-      <Route element={<Layout />}>
+      <Route element={<AuthGuard><Layout /></AuthGuard>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/script-studio" element={<ScriptStudio />} />
         <Route path="/video-creation" element={<VideoCreation />} />

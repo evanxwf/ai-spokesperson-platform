@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
   FileText,
@@ -13,9 +12,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Crown,
+  LogOut,
 } from 'lucide-react'
-import { isAdmin } from '@/lib/auth'
+import { isAdmin, getUser, logout } from '@/lib/auth'
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
@@ -76,35 +75,30 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* Upgrade CTA */}
-      {!collapsed && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-3 mx-3 mb-3 rounded-xl bg-gradient-brand shadow-sm"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <Crown className="w-4 h-4 text-white" />
-            <span className="text-sm font-semibold text-white">升级专业版</span>
-          </div>
-          <p className="text-xs text-white/80 mb-2">解锁更多数字人和高级模板</p>
-          <button className="w-full py-1.5 text-xs font-medium bg-white/20 hover:bg-white/30 rounded-lg text-white transition-colors">
-            立即升级
-          </button>
-        </motion.div>
-      )}
-
       {/* User Profile Mini */}
       <div className={`p-3 border-t border-neutral-100 ${collapsed ? 'flex justify-center' : ''}`}>
         <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
           <div className="w-8 h-8 rounded-full bg-gradient-brand flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
-            用
+            {(getUser()?.nickname || getUser()?.phone || '?')[0]}
           </div>
           {!collapsed && (
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-neutral-700 truncate">用户</p>
-              <p className="text-xs text-neutral-400 truncate">免费版</p>
-            </div>
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-neutral-700 truncate">
+                  {getUser()?.nickname || getUser()?.phone || '未登录'}
+                </p>
+                <p className="text-xs text-neutral-400 truncate">
+                  {getUser()?.role === 'admin' ? '管理员' : `${getUser()?.points_balance ?? 0} 积分`}
+                </p>
+              </div>
+              <button
+                onClick={logout}
+                className="p-1.5 rounded-md text-neutral-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                title="退出登录"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
           )}
         </div>
       </div>

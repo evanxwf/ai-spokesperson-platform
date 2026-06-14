@@ -65,10 +65,10 @@ export default function Navbar() {
           {/* Desktop CTA */}
           <div className="hidden lg:block">
             <Link
-              to="/dashboard"
+              to="/login"
               className="inline-flex items-center h-10 px-5 text-sm font-medium text-white rounded-xl bg-gradient-brand hover:brightness-105 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm hover:shadow-md"
             >
-              免费试用
+              登录使用
             </Link>
           </div>
 
@@ -121,11 +121,11 @@ export default function Navbar() {
                     </button>
                   ))}
                   <Link
-                    to="/dashboard"
+                    to="/login"
                     onClick={() => setMobileOpen(false)}
                     className="mt-4 inline-flex items-center justify-center h-12 px-5 text-base font-medium text-white rounded-xl bg-gradient-brand shadow-sm"
                   >
-                    免费试用
+                    登录使用
                   </Link>
                 </div>
               </div>
