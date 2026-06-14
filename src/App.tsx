@@ -7,6 +7,8 @@ import BatchJobs from './pages/BatchJobs'
 import AssetLibrary from './pages/AssetLibrary'
 import TaskCenter from './pages/TaskCenter'
 import Login from './pages/Login'
+import Points from './pages/Points'
+import AdminPoints from './pages/AdminPoints'
 import Layout from './components/Layout'
 
 export default function App() {
@@ -21,6 +23,8 @@ export default function App() {
         <Route path="/batch-jobs" element={<BatchJobs />} />
         <Route path="/assets" element={<AssetLibrary />} />
         <Route path="/task-center" element={<TaskCenter />} />
+        <Route path="/points" element={<Points />} />
+        <Route path="/admin-points" element={<AdminPoints />} />
       </Route>
     </Routes>
   )
