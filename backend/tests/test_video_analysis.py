@@ -78,3 +78,50 @@ async def test_analyze_default_mock_fusion_has_correct_fields():
     assert out["status"] == "completed"
     assert out["parsed_script"]["hook"]
     assert isinstance(out["parsed_script"]["selling_points"], list)
+
+
+# ── Task 8: API 端点测试 ─────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_analyze_endpoint_creates_pending(monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+    from httpx import AsyncClient, ASGITransport
+    from app.main import app
+    from app.database import get_db
+    import app.api.videos as v
+
+    async def fake_dl(url):
+        return {"video_id": "7650", "video_url": "u", "duration": 30}
+
+    async def fake_run_analysis(*a, **k):
+        pass  # 不做任何 DB 写入，立即返回
+
+    monkeypatch.setattr(v.douyin_download_service, "download_from_link", fake_dl)
+    monkeypatch.setattr(v, "run_analysis", fake_run_analysis)
+
+    # 构建正确的 mock DB session：
+    # db.execute() 是 async，返回一个有 .scalars() 方法的对象
+    # .scalars() 是同步，返回一个有 .first() 方法的对象
+    scalars_mock = MagicMock()
+    scalars_mock.first.return_value = None  # 无缓存命中
+    execute_result = MagicMock()
+    execute_result.scalars.return_value = scalars_mock
+
+    mock_db = AsyncMock()
+    mock_db.execute.return_value = execute_result
+    mock_db.add = MagicMock()
+    mock_db.commit = AsyncMock()
+
+    async def override_get_db():
+        yield mock_db
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+            r = await c.post("/api/v1/videos/analyze-from-link", json={"url": "https://v.douyin.com/x"})
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+    assert r.status_code == 200
+    assert r.json()["status"] in ("pending", "completed")
+    assert r.json()["video_id"] == "7650"
