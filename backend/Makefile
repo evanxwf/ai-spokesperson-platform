@@ -7,7 +7,7 @@ down:
 	docker compose down
 
 dev:
-	uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	uvicorn app.main:app --reload --host 0.0.0.0 --port 18889
 
 worker:
 	celery -A celery_worker.celery_app worker -Q llm,tts,avatar,compute -l info

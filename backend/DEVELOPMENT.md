@@ -14,7 +14,7 @@ make up
 make migrate
 
 # 3. Start API server
-make dev           # → http://localhost:8000
+make dev           # → http://localhost:18889
 ```
 
 ## Services
@@ -53,7 +53,7 @@ make mm msg="..."  # alembic revision --autogenerate
 
 Health check: `GET /health` → `{"status":"ok","version":"0.1.0"}`
 
-API docs: `http://localhost:8000/docs` (Swagger), `/redoc`
+API docs: `http://localhost:18889/docs` (Swagger), `/redoc`
 
 ## Docker Mirror Configuration
 
@@ -71,7 +71,7 @@ All verified working as of 2026-06-10.
 ```bash
 make up        # docker compose up -d
 make down      # docker compose down
-make dev       # uvicorn with auto-reload on port 8000
+make dev       # uvicorn with auto-reload on port 18889
 make worker    # celery worker (queues: llm, tts, avatar, compute)
 make migrate   # alembic upgrade head
 make mm        # alembic autogenerate migration

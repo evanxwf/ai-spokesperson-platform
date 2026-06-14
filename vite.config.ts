@@ -8,7 +8,7 @@ export default defineConfig({
   base: './',
   plugins: [inspectAttr(), react()],
   server: {
-    port: 3000,
+    port: 18888,
     allowedHosts: ['boxiaojiang.xuwenfan.tech', '.xuwenfan.tech'],
     proxy: {
       '/api': {
