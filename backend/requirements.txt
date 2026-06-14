@@ -44,3 +44,7 @@ jieba==0.42.*
 
 # Template rendering
 pyyaml==6.0.*
+
+# Auth
+python-jose[cryptography]==3.3.*
+passlib[bcrypt]==1.7.*

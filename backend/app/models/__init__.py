@@ -7,3 +7,12 @@ from app.models.asset import Asset, AssetType, AssetCategory
 from app.models.db_models import Base, User, Workspace, Script as ScriptORM
 from app.models.db_models import VideoJob as VideoJobORM, BatchJob as BatchJobORM, Asset as AssetORM
 from app.models.db_models import VideoTemplate as VideoTemplateORM
+from app.models.db_models import PointTransaction as PointTransactionORM
+from app.models.db_models import AdminOperationLog as AdminOperationLogORM
+from app.models.user import (
+    RegisterRequest, LoginRequest, UserResponse, AuthResponse,
+    PointTransactionItem, PointTransactionListResponse,
+    RechargeRequest, RechargeResponse,
+    RechargeLogItem, RechargeLogListResponse,
+    UserSearchItem,
+)

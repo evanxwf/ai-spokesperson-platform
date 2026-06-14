@@ -42,9 +42,66 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
-    email = Column(String(255), unique=True, nullable=False)
-    display_name = Column(String(100), nullable=False)
+    phone = Column(String(11), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    nickname = Column(String(50))
+    points_balance = Column(Integer, nullable=False, default=0)
+    role = Column(String(10), nullable=False, default='user')
+
     created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint("role IN ('user','admin')", name="ck_users_role"),
+    )
+
+
+class PointTransaction(Base):
+    __tablename__ = "point_transactions"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    type = Column(String(10), nullable=False)
+    amount = Column(Integer, nullable=False)
+    balance_after = Column(Integer, nullable=False)
+    reference_type = Column(String(20))
+    reference_id = Column(UUID(as_uuid=False))
+    description = Column(String(200))
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "type IN ('recharge','consume','refund')",
+            name="ck_pt_type",
+        ),
+        CheckConstraint(
+            "reference_type IN ('admin_recharge','video_job') OR reference_type IS NULL",
+            name="ck_pt_reference_type",
+        ),
+        Index("idx_pt_user_created", "user_id", text("created_at DESC")),
+    )
+
+
+class AdminOperationLog(Base):
+    __tablename__ = "admin_operation_logs"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    admin_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    target_user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    operation_type = Column(String(20), nullable=False)
+    amount = Column(Integer, nullable=False)
+    reason = Column(String(200), nullable=False)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "operation_type = 'recharge'",
+            name="ck_aol_operation_type",
+        ),
+        Index("idx_aol_admin", "admin_id", text("created_at DESC")),
+    )
 
 
 class Workspace(Base):

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     SECRET_KEY: str = "change-me-to-a-random-string"
 
+    # --- Admin ---
+    ADMIN_SECRET_TOKEN: str = "dev-admin-token-16ch"
+
     # --- Database ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:1qaz2wsx@localhost:5432/ai_video"
     DATABASE_POOL_SIZE: int = 20
