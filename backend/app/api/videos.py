@@ -5,28 +5,49 @@ See TECH_SPEC §6 and §11.1.
 
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import async_session
-from app.models.db_models import VideoJob as VideoJobORM
+from app.database import async_session, get_db
+from app.middleware.auth_middleware import get_current_user
+from app.models.db_models import User, VideoJob as VideoJobORM
 from app.models.video import (
     VideoCompositionConfig,
     VideoComposeResponse,
     VideoCreateRequest,
     VideoCreateResponse,
 )
+from app.services import point_service
 from app.services.video_service import VideoService
-from sqlalchemy import select
 
 router = APIRouter(tags=["videos"])
 
 
 @router.post("/videos/create", response_model=VideoCreateResponse)
-async def create_video(request: VideoCreateRequest):
+async def create_video(
+    request: VideoCreateRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Create a video generation job from the wizard and start the pipeline."""
+    # Check point balance before creating
+    balance = await point_service.get_balance(db, user.id)
+    if balance < point_service.POINTS_PER_VIDEO:
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=402,
+            detail=f"积分不足，需要 {point_service.POINTS_PER_VIDEO} 积分，当前仅剩 {balance} 积分",
+        )
+
     svc = VideoService()
-    return await svc.create_and_run(request)
+    result = await svc.create_and_run(request, user_id=user.id)
+
+    # Deduct points after job creation
+    await point_service.consume(db, user.id, result.id)
+
+    return result
 
 
 @router.get("/videos/{video_id}/status")

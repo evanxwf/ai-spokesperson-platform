@@ -35,9 +35,9 @@ PROGRESS_MAP = {
 
 class VideoService:
 
-    async def create_and_run(self, request: VideoCreateRequest) -> VideoCreateResponse:
+    async def create_and_run(self, request: VideoCreateRequest, user_id: str | None = None) -> VideoCreateResponse:
         """Create a VideoJob record and start the pipeline in the background."""
-        job_id = await self._create_job(request)
+        job_id = await self._create_job(request, user_id)
         # Fire-and-forget the pipeline in the background
         asyncio.create_task(self._run_pipeline(job_id, request))
         return VideoCreateResponse(id=job_id, status="pending", message="任务已创建，正在排队处理")
@@ -70,17 +70,18 @@ class VideoService:
     # Pipeline steps
     # ------------------------------------------------------------------
 
-    async def _create_job(self, request: VideoCreateRequest) -> str:
+    async def _create_job(self, request: VideoCreateRequest, user_id: str | None = None) -> str:
         """Insert a new VideoJob row and return its ID."""
         import uuid as _uuid
 
+        uid = user_id or _DEFAULT_USER_ID
         job_id = str(_uuid.uuid4())
         now = datetime.now(timezone.utc)
 
         async with async_session() as db:
             job = VideoJobORM(
                 id=job_id,
-                user_id=_DEFAULT_USER_ID,
+                user_id=uid,
                 status="pending",
                 priority=5,
                 progress=0.0,

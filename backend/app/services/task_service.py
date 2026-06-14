@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.db_models import VideoJob as VideoJobORM
 from app.models.db_models import BatchJob as BatchJobORM
 from app.models.task import TaskItem, TaskListResult, TaskDetail
+from app.services import point_service
 
 logger = logging.getLogger("ai-spokesperson")
 _DEFAULT_USER_ID = "67e2fb3e-33f0-40e8-a250-05b44551224f"
@@ -146,6 +147,9 @@ class TaskService:
             raise ValueError("Task not found")
         if vj.status in ("completed", "failed", "cancelled"):
             raise ValueError("Task is already in a terminal state")
+        # Refund points before cancelling
+        if vj.user_id:
+            await point_service.refund(self.db, vj.user_id, task_id)
         vj.status = "cancelled"
         vj.updated_at = datetime.now(timezone.utc)
         await self.db.commit()
