@@ -72,6 +72,9 @@ dmypy.json
 # ===== Docker =====
 docker-compose.override.yml
 
+# ===== Superpowers =====
+.superpowers/
+
 # ===== Logs & temp =====
 *.log
 *.tmp
