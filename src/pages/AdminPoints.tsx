@@ -27,21 +27,27 @@ export default function AdminPoints() {
     const [message, setMessage] = useState('');
     const [logs, setLogs] = useState<RechargeLog[]>([]);
 
-    // Admin secret token auto-login
+    // Admin access: auto-login via token, or redirect non-admins away
     const adminToken = searchParams.get('token');
     useEffect(() => {
-        if (!isLoggedIn() || !isAdmin()) {
-            if (adminToken) {
-                adminLogin(adminToken).then(() => {
-                    loadLogs();
-                }).catch(() => {
-                    navigate('/login');
-                });
+        if (isLoggedIn()) {
+            if (isAdmin()) {
+                loadLogs();
             } else {
-                navigate('/login');
+                // Regular user on admin page — redirect, don't overwrite auth
+                navigate('/dashboard', { replace: true });
             }
+            return;
+        }
+        // Not logged in — try admin token auto-login
+        if (adminToken) {
+            adminLogin(adminToken).then(() => {
+                loadLogs();
+            }).catch(() => {
+                navigate('/login');
+            });
         } else {
-            loadLogs();
+            navigate('/login');
         }
     }, []);
 

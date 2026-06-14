@@ -135,4 +135,5 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
 export function logout() {
     clearAuth();
     window.location.hash = '#/login';
+    window.location.reload();
 }

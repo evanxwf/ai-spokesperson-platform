@@ -159,6 +159,7 @@ interface StatCardProps {
     iconBg: string
     valueColor?: string
     progress?: { current: number; total: number }
+    onClick?: () => void
 }
 
 function StatCard({
@@ -171,6 +172,7 @@ function StatCard({
     iconBg,
     valueColor = 'gradient-text',
     progress,
+    onClick,
 }: StatCardProps) {
     const [inView, setInView] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
@@ -194,7 +196,10 @@ function StatCard({
             initial="hidden"
             animate="visible"
         >
-            <Card className="relative overflow-hidden border border-[#e2e8f0] shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-250 rounded-xl">
+            <Card
+                className={`relative overflow-hidden border border-[#e2e8f0] shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.12)] hover:-translate-y-1 transition-all duration-250 rounded-xl ${onClick ? 'cursor-pointer' : ''}`}
+                onClick={onClick}
+            >
                 <CardContent className="p-6">
                     {/* Icon */}
                     <div className={`absolute top-4 right-4 w-12 h-12 rounded-full flex items-center justify-center ${iconBg}`}>
@@ -298,6 +303,7 @@ export default function Dashboard() {
             icon: <CreditCard className="w-6 h-6 text-[#7CB8F5]" />,
             iconBg: 'bg-[#F0F5FF]',
             valueColor: 'gradient-text' as const,
+            onClick: () => navigate('/points'),
         },
         {
             value: stats.monthlyVideos,
@@ -315,6 +321,7 @@ export default function Dashboard() {
             icon: <Loader2 className="w-6 h-6 text-[#06b6d4] animate-spin" />,
             iconBg: 'bg-[#06b6d4]/10',
             valueColor: '#06b6d4' as const,
+            onClick: () => navigate('/task-center'),
         },
         {
             value: stats.avatarCount,
@@ -541,7 +548,7 @@ export default function Dashboard() {
                             <div className="flex items-center justify-between px-6 py-4 border-b border-[#f1f5f9]">
                                 <h3 className="text-[22px] font-semibold text-[#1E1E2E]">最近任务</h3>
                                 <button
-                                    onClick={() => navigate('/batch-jobs')}
+                                    onClick={() => navigate('/task-center')}
                                     className="text-sm text-[#7CB8F5] hover:underline flex items-center gap-1"
                                 >
                                     全部任务

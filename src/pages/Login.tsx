@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { login, register, adminLogin, isAdmin } from '@/lib/auth';
+import { login, register, adminLogin, isAdmin, isLoggedIn } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sparkles } from 'lucide-react';
@@ -15,17 +15,29 @@ export default function Login() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
 
-    // Admin secret token mode
-    const adminToken = searchParams.get('token');
-    if (adminToken && adminToken.length >= 16) {
+    // Already logged in — redirect to dashboard (or admin)
+    useEffect(() => {
+        if (isLoggedIn()) {
+            navigate(isAdmin() ? '/admin/points' : '/dashboard', { replace: true });
+        }
+    }, []);
+
+    // Admin secret token auto-login — only on mount, not every render
+    useEffect(() => {
+        const adminToken = searchParams.get('token');
+        if (!adminToken || adminToken.length < 16) return;
+
+        // Already logged in — handled by the effect above, don't re-authenticate
+        if (isLoggedIn()) return;
+
         setLoading(true);
         adminLogin(adminToken).then(() => {
-            navigate('/admin/points');
-        }).catch((e) => {
+            navigate('/admin/points', { replace: true });
+        }).catch(() => {
             setError('管理员密钥无效');
             setLoading(false);
         });
-    }
+    }, []); // only on mount
 
     const handleSubmit = async () => {
         setError('');

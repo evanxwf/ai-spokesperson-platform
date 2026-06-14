@@ -839,16 +839,27 @@ export interface VideoDownloadResponse {
 }
 
 export async function downloadVideo(url: string): Promise<VideoDownloadResponse> {
-    const res = await fetch(`${API_BASE}/videos/download-from-link`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
-    });
-    if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || `Download failed: ${res.status}`);
+    const token = localStorage.getItem('auth_token');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120000);
+    try {
+        const res = await fetch(`${API_BASE}/videos/download-from-link`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ url }),
+            signal: controller.signal,
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || `Download failed: ${res.status}`);
+        }
+        return res.json();
+    } finally {
+        clearTimeout(timeout);
     }
-    return res.json();
 }
 
 // ---- Rewrite types ----

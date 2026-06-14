@@ -294,6 +294,27 @@ class VideoTemplate(Base):
     )
 
 
+class DownloadCache(Base):
+    """Cached Douyin video downloads — avoids re-downloading the same video."""
+
+    __tablename__ = "download_cache"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    video_id = Column(String(19), unique=True, nullable=False)
+    share_url = Column(Text, nullable=False)
+    video_url = Column(Text, nullable=False)
+    cover_url = Column(Text)
+    title = Column(String(500))
+    author = Column(String(100))
+    duration = Column(Integer)
+
+    created_at = Column(DateTime(timezone=True), default=_now)
+
+    __table_args__ = (
+        Index("ix_download_cache_video_id", "video_id", unique=True),
+    )
+
+
 class Asset(Base):
     __tablename__ = "assets"
 

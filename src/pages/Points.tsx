@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Loader2, Plus, Minus, RotateCcw } from 'lucide-react';
 import { getUser, isLoggedIn, apiGet } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 interface PointTransaction {
     id: string;
@@ -14,11 +23,17 @@ interface PointTransaction {
     created_at: string;
 }
 
-const typeLabels: Record<string, string> = {
-    recharge: '充值',
-    consume: '消耗',
-    refund: '退款',
+const typeConfig: Record<string, { label: string; icon: typeof Plus; color: string }> = {
+    recharge: { label: '充值', icon: Plus, color: 'bg-[#10b981]/10 text-[#10b981] hover:bg-[#10b981]/15' },
+    consume: { label: '消耗', icon: Minus, color: 'bg-[#ef4444]/10 text-[#ef4444] hover:bg-[#ef4444]/15' },
+    refund: { label: '退款', icon: RotateCcw, color: 'bg-[#3b82f6]/10 text-[#3b82f6] hover:bg-[#3b82f6]/15' },
 };
+
+function formatTime(iso: string): string {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function Points() {
     const navigate = useNavigate();
@@ -26,21 +41,29 @@ export default function Points() {
     const [transactions, setTransactions] = useState<PointTransaction[]>([]);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(1);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (!isLoggedIn()) {
             navigate('/login');
             return;
         }
+        setLoading(true);
         apiGet<{ items: PointTransaction[]; total: number }>(
             `/users/me/point-transactions?page=${page}&page_size=20`
         ).then((data) => {
             setTransactions(data.items);
             setTotal(data.total);
-        }).catch(() => {});
+        }).catch(() => {}).finally(() => setLoading(false));
     }, [page]);
 
     const totalPages = Math.ceil(total / 20);
+    const monthlyConsume = transactions
+        .filter(t => t.type === 'consume')
+        .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    const totalRecharge = transactions
+        .filter(t => t.type === 'recharge')
+        .reduce((sum, t) => sum + t.amount, 0);
 
     return (
         <div className="space-y-6">
@@ -53,82 +76,107 @@ export default function Points() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">当前积分</CardTitle></CardHeader>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm text-neutral-500">当前积分</CardTitle>
+                    </CardHeader>
                     <CardContent>
-                        <p className="text-3xl font-bold text-primary">{user?.points_balance ?? 0}</p>
+                        <p className="text-[40px] font-extrabold gradient-text leading-tight">
+                            {user?.points_balance ?? 0}
+                        </p>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">本月消耗</CardTitle></CardHeader>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm text-neutral-500">本月消耗</CardTitle>
+                    </CardHeader>
                     <CardContent>
-                        <p className="text-3xl font-bold text-neutral-700">
-                            {transactions
-                                .filter(t => t.type === 'consume')
-                                .reduce((sum, t) => sum + Math.abs(t.amount), 0)}
+                        <p className="text-[40px] font-extrabold text-neutral-900 leading-tight">
+                            {monthlyConsume}
                         </p>
                         <p className="text-xs text-neutral-400 mt-1">本月已消耗积分</p>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">累计充值</CardTitle></CardHeader>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm text-neutral-500">累计充值</CardTitle>
+                    </CardHeader>
                     <CardContent>
-                        <p className="text-3xl font-bold text-neutral-700">
-                            {transactions
-                                .filter(t => t.type === 'recharge')
-                                .reduce((sum, t) => sum + t.amount, 0)}
+                        <p className="text-[40px] font-extrabold text-neutral-900 leading-tight">
+                            {totalRecharge}
                         </p>
                     </CardContent>
                 </Card>
             </div>
 
             <Card>
-                <CardHeader><CardTitle>积分流水</CardTitle></CardHeader>
+                <CardHeader>
+                    <CardTitle>积分流水</CardTitle>
+                </CardHeader>
                 <CardContent>
-                    {transactions.length === 0 ? (
-                        <p className="text-center text-neutral-400 py-8">暂无记录</p>
+                    {loading ? (
+                        <div className="flex items-center justify-center py-12">
+                            <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
+                        </div>
+                    ) : transactions.length === 0 ? (
+                        <p className="text-center text-neutral-400 py-12">暂无积分记录</p>
                     ) : (
                         <>
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="text-neutral-400 border-b">
-                                        <th className="text-left py-2">类型</th>
-                                        <th className="text-right py-2">金额</th>
-                                        <th className="text-right py-2">余额</th>
-                                        <th className="text-left py-2">说明</th>
-                                        <th className="text-right py-2">时间</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {transactions.map((tx) => (
-                                        <tr key={tx.id} className="border-b border-neutral-50">
-                                            <td className="py-2">{typeLabels[tx.type] || tx.type}</td>
-                                            <td className={`py-2 text-right ${tx.amount > 0 ? 'text-green-600' : 'text-red-500'}`}>
-                                                {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
-                                            </td>
-                                            <td className="py-2 text-right">{tx.balance_after}</td>
-                                            <td className="py-2 text-neutral-500">{tx.description || '-'}</td>
-                                            <td className="py-2 text-right text-neutral-400">
-                                                {new Date(tx.created_at).toLocaleDateString('zh-CN')}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead className="w-[180px]">时间</TableHead>
+                                        <TableHead>类型</TableHead>
+                                        <TableHead className="text-right">金额变动</TableHead>
+                                        <TableHead className="text-right">余额</TableHead>
+                                        <TableHead>说明</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {transactions.map((tx) => {
+                                        const cfg = typeConfig[tx.type] || { label: tx.type, icon: Plus, color: '' };
+                                        const Icon = cfg.icon;
+                                        return (
+                                            <TableRow key={tx.id}>
+                                                <TableCell className="text-sm text-neutral-500 whitespace-nowrap">
+                                                    {formatTime(tx.created_at)}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant="secondary" className={`gap-1 font-medium ${cfg.color}`}>
+                                                        <Icon className="w-3 h-3" />
+                                                        {cfg.label}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className={`text-right text-sm font-medium ${tx.amount > 0 ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>
+                                                    {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
+                                                </TableCell>
+                                                <TableCell className="text-right text-sm text-neutral-700 font-medium">
+                                                    {tx.balance_after}
+                                                </TableCell>
+                                                <TableCell className="text-sm text-neutral-500 max-w-[200px] truncate">
+                                                    {tx.description || '-'}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
+                                </TableBody>
+                            </Table>
 
                             {totalPages > 1 && (
-                                <div className="flex justify-center gap-2 mt-4">
+                                <div className="flex items-center justify-center gap-3 mt-6">
                                     <Button
-                                        variant="outline" size="sm"
+                                        variant="outline"
+                                        size="sm"
                                         disabled={page <= 1}
                                         onClick={() => setPage(p => p - 1)}
                                     >
                                         上一页
                                     </Button>
-                                    <span className="text-sm text-neutral-400 py-1">
-                                        {page} / {totalPages}
+                                    <span className="text-sm text-neutral-500">
+                                        第 {page} / {totalPages} 页，共 {total} 条
                                     </span>
                                     <Button
-                                        variant="outline" size="sm"
+                                        variant="outline"
+                                        size="sm"
                                         disabled={page >= totalPages}
                                         onClick={() => setPage(p => p + 1)}
                                     >
