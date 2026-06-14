@@ -63,7 +63,10 @@ class RechargeLogItem(BaseModel):
     id: str
     admin_id: str
     target_user_id: str
+    target_user_phone: str
+    target_user_nickname: Optional[str] = None
     amount: int
+    balance_after: int
     reason: str
     created_at: datetime
 

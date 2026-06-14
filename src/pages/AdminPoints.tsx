@@ -11,7 +11,10 @@ interface RechargeLog {
     id: string;
     admin_id: string;
     target_user_id: string;
+    target_user_phone: string;
+    target_user_nickname: string | null;
     amount: number;
+    balance_after: number;
     reason: string;
     created_at: string;
 }
@@ -185,20 +188,28 @@ export default function AdminPoints() {
                     {logs.length === 0 ? (
                         <p className="text-center text-neutral-400 py-8">暂无记录</p>
                     ) : (
-                        <table className="w-full text-sm">
+                        <table className="w-full text-sm table-fixed">
                             <thead>
                                 <tr className="text-neutral-400 border-b">
-                                    <th className="text-left py-2">金额</th>
-                                    <th className="text-left py-2">原因</th>
-                                    <th className="text-right py-2">时间</th>
+                                    <th className="text-center py-2 w-[16%]">用户</th>
+                                    <th className="text-center py-2 w-[17%]">手机号</th>
+                                    <th className="text-center py-2 w-[10%]">积分</th>
+                                    <th className="text-center py-2 w-[11%]">积分余额</th>
+                                    <th className="text-center py-2 w-[22%]">原因</th>
+                                    <th className="text-center py-2 w-[24%]">时间</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {logs.map((log) => (
                                     <tr key={log.id} className="border-b border-neutral-50">
-                                        <td className="py-2 text-green-600">+{log.amount}</td>
-                                        <td className="py-2 text-neutral-500">{log.reason}</td>
-                                        <td className="py-2 text-right text-neutral-400">
+                                        <td className="py-2 text-center truncate font-medium">
+                                            {log.target_user_nickname || '未设置'}
+                                        </td>
+                                        <td className="py-2 text-center text-neutral-400">{log.target_user_phone}</td>
+                                        <td className="py-2 text-center text-green-600">+{log.amount}</td>
+                                        <td className="py-2 text-center">{log.balance_after}</td>
+                                        <td className="py-2 text-center text-neutral-500 truncate">{log.reason}</td>
+                                        <td className="py-2 text-center text-neutral-400">
                                             {new Date(log.created_at).toLocaleString('zh-CN')}
                                         </td>
                                     </tr>

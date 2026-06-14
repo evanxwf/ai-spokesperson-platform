@@ -53,10 +53,14 @@ async def get_recharge_logs(
     return RechargeLogListResponse(
         items=[
             RechargeLogItem(
-                id=item.id, admin_id=item.admin_id,
-                target_user_id=item.target_user_id,
-                amount=item.amount, reason=item.reason,
-                created_at=item.created_at,
+                id=item[0].id, admin_id=item[0].admin_id,
+                target_user_id=item[0].target_user_id,
+                target_user_phone=item[1],
+                target_user_nickname=item[2],
+                amount=item[0].amount,
+                balance_after=item[0].balance_after,
+                reason=item[0].reason,
+                created_at=item[0].created_at,
             )
             for item in items
         ],

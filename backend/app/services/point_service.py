@@ -59,6 +59,7 @@ async def recharge(
         target_user_id=user_id,
         operation_type="recharge",
         amount=amount,
+        balance_after=new_balance,
         reason=reason,
     )
 
@@ -166,7 +167,7 @@ async def search_users_by_phone(db: AsyncSession, query: str) -> List[User]:
 
 async def get_admin_recharge_logs(
     db: AsyncSession, page: int = 1, page_size: int = 20
-) -> Tuple[List[AdminOperationLog], int]:
+) -> Tuple[List[tuple[AdminOperationLog, str, str | None]], int]:
     offset = (page - 1) * page_size
 
     count_query = select(func.count()).select_from(AdminOperationLog)
@@ -174,12 +175,13 @@ async def get_admin_recharge_logs(
     total = total_result.scalar()
 
     query = (
-        select(AdminOperationLog)
+        select(AdminOperationLog, User.phone, User.nickname)
+        .join(User, AdminOperationLog.target_user_id == User.id)
         .order_by(AdminOperationLog.created_at.desc())
         .offset(offset)
         .limit(page_size)
     )
     result = await db.execute(query)
-    items = result.scalars().all()
+    items = result.all()
 
     return items, total

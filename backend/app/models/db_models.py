@@ -91,6 +91,7 @@ class AdminOperationLog(Base):
     target_user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
     operation_type = Column(String(20), nullable=False)
     amount = Column(Integer, nullable=False)
+    balance_after = Column(Integer, nullable=False, default=0)
     reason = Column(String(200), nullable=False)
 
     created_at = Column(DateTime(timezone=True), default=_now)
