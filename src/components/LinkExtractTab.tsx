@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -9,11 +9,18 @@ import {
     Copy,
     RotateCw,
     Clock,
+    Wand2,
+    FileText,
+    Eye,
+    Tag,
+    ChevronDown,
+    AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isValidDouyinUrl } from '@/lib/extractData';
 import type { VideoDownloadInfo } from '@/lib/extractData';
-import { downloadVideo } from '@/lib/api';
+import { downloadVideo, analyzeFromLink, getVideoAnalysis } from '@/lib/api';
+import type { VideoAnalysisResult } from '@/lib/api';
 
 const fadeUp = {
     hidden: { opacity: 0, y: 20 },
@@ -32,6 +39,14 @@ export default function LinkExtractTab() {
     const [videoInfo, setVideoInfo] = useState<VideoDownloadInfo | null>(null);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [analysisStep, setAnalysisStep] = useState<'idle' | 'analyzing' | 'done' | 'failed'>('idle');
+    const [analysis, setAnalysis] = useState<VideoAnalysisResult | null>(null);
+    const [analysisError, setAnalysisError] = useState<string | null>(null);
+    const [showTranscript, setShowTranscript] = useState(false);
+    const [showVisual, setShowVisual] = useState(false);
+    const pollCancelled = useRef(false);
+
+    useEffect(() => () => { pollCancelled.current = true; }, []);
 
     const urlValid = isValidDouyinUrl(url);
 
@@ -64,6 +79,41 @@ export default function LinkExtractTab() {
         }
     }, [url, urlValid]);
 
+    const handleAnalyze = useCallback(async () => {
+        const cleanUrl = extractUrl(url);
+        setAnalysisStep('analyzing');
+        setAnalysisError(null);
+        pollCancelled.current = false;
+        try {
+            const { video_id } = await analyzeFromLink(cleanUrl);
+            const poll = async () => {
+                if (pollCancelled.current) return;
+                try {
+                    const r = await getVideoAnalysis(video_id);
+                    if (r.status === 'completed') {
+                        setAnalysis(r);
+                        setAnalysisStep('done');
+                        toast.success('AI 文案解析完成');
+                    } else if (r.status === 'failed') {
+                        setAnalysisError(r.error_message || '解析失败');
+                        setAnalysisStep('failed');
+                        toast.error('AI 文案解析失败', { description: r.error_message || '' });
+                    } else {
+                        setTimeout(poll, 3000);
+                    }
+                } catch {
+                    if (!pollCancelled.current) setTimeout(poll, 3000);
+                }
+            };
+            poll();
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : '解析发起失败';
+            setAnalysisError(msg);
+            setAnalysisStep('failed');
+            toast.error('AI 文案解析失败', { description: msg });
+        }
+    }, [url]);
+
     const handleCopy = useCallback((text: string, id: string) => {
         navigator.clipboard.writeText(text).then(() => {
             setCopiedId(id);
@@ -77,6 +127,12 @@ export default function LinkExtractTab() {
         setStep('input');
         setVideoInfo(null);
         setErrorMessage(null);
+        pollCancelled.current = true;
+        setAnalysisStep('idle');
+        setAnalysis(null);
+        setAnalysisError(null);
+        setShowTranscript(false);
+        setShowVisual(false);
     }, []);
 
     const isDownloading = step === 'downloading';
@@ -289,7 +345,7 @@ export default function LinkExtractTab() {
                                             时长
                                         </div>
                                         <div className="text-sm text-neutral-800">
-                                            {videoInfo.duration ? `${Math.floor(videoInfo.duration)}秒` : '未知'}
+                                            {videoInfo.duration ? `${Math.floor(videoInfo.duration / 1000)}秒` : '未知'}
                                         </div>
                                     </div>
                                     <div className="border border-neutral-200 rounded-xl p-3">
@@ -314,12 +370,165 @@ export default function LinkExtractTab() {
                                     </button>
                                 </div>
 
-                                {/* Placeholder: AI parsing coming soon */}
-                                <div className="border border-dashed border-neutral-300 rounded-xl p-5 bg-neutral-50/50 text-center">
-                                    <p className="text-sm text-neutral-500">
-                                        AI 文案解析即将上线，届时可对视频内容进行智能改写
-                                    </p>
-                                </div>
+                                {/* ─── AI 文案解析 ─── */}
+                                {analysisStep === 'idle' && (
+                                    <motion.button
+                                        onClick={handleAnalyze}
+                                        whileHover={{ scale: 1.02 }}
+                                        whileTap={{ scale: 0.97 }}
+                                        className="w-full h-12 rounded-xl text-base font-semibold text-white bg-gradient-brand cursor-pointer shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                                    >
+                                        <Wand2 className="w-5 h-5" />
+                                        开始 AI 文案解析
+                                    </motion.button>
+                                )}
+
+                                {analysisStep === 'analyzing' && (
+                                    <div className="border border-neutral-200 rounded-xl p-8 flex flex-col items-center justify-center gap-3">
+                                        <Loader2 className="w-8 h-8 text-[#7CB8F5] animate-spin" />
+                                        <p className="text-sm text-neutral-700 font-medium">正在解析口播与画面…</p>
+                                        <p className="text-xs text-neutral-400">语音转写 + 画面理解 + 文案融合，约 30-90 秒</p>
+                                    </div>
+                                )}
+
+                                {analysisStep === 'failed' && (
+                                    <div className="border border-error/20 bg-error/5 rounded-xl p-4 flex items-start gap-2">
+                                        <AlertCircle className="w-4 h-4 text-error flex-shrink-0 mt-0.5" />
+                                        <p className="text-sm text-error flex-1">{analysisError || 'AI 文案解析失败'}</p>
+                                        <button
+                                            onClick={handleAnalyze}
+                                            className="flex items-center gap-1 text-sm font-medium text-error hover:underline flex-shrink-0"
+                                        >
+                                            <RotateCw className="w-3.5 h-3.5" />重试
+                                        </button>
+                                    </div>
+                                )}
+
+                                {analysisStep === 'done' && analysis && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="space-y-4"
+                                    >
+                                        {/* 结构化文案 */}
+                                        {analysis.parsed_script && (
+                                            <div className="border border-[#C4E2FB] rounded-xl p-5 bg-gradient-to-br from-[#F0F5FF] to-white">
+                                                <div className="flex items-center justify-between mb-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <Sparkles className="w-4 h-4 text-[#7CB8F5]" />
+                                                        <h4 className="text-base font-semibold text-neutral-900">AI 结构化文案</h4>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => {
+                                                            const ps = analysis.parsed_script!;
+                                                            const full = [ps.title, ps.hook, ps.body, ps.cta].filter(Boolean).join('\n\n');
+                                                            handleCopy(full, 'script-full');
+                                                        }}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:text-[#7CB8F5] hover:bg-white rounded-lg transition-all border border-[#e2e8f0]"
+                                                    >
+                                                        {copiedId === 'script-full' ? <><Check className="w-3.5 h-3.5 text-success" />已复制</> : <><Copy className="w-3.5 h-3.5" />复制全文</>}
+                                                    </button>
+                                                </div>
+                                                <div className="space-y-3">
+                                                    {analysis.parsed_script.title && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1">标题</div>
+                                                            <div className="text-sm font-semibold text-neutral-900">{analysis.parsed_script.title}</div>
+                                                        </div>
+                                                    )}
+                                                    {analysis.parsed_script.hook && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1">开头钩子</div>
+                                                            <div className="text-sm text-neutral-800">{analysis.parsed_script.hook}</div>
+                                                        </div>
+                                                    )}
+                                                    {analysis.parsed_script.body && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1">正文</div>
+                                                            <div className="text-sm text-neutral-800 whitespace-pre-wrap leading-relaxed">{analysis.parsed_script.body}</div>
+                                                        </div>
+                                                    )}
+                                                    {analysis.parsed_script.cta && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1">行动号召（CTA）</div>
+                                                            <div className="text-sm text-neutral-800">{analysis.parsed_script.cta}</div>
+                                                        </div>
+                                                    )}
+                                                    {analysis.parsed_script.selling_points && analysis.parsed_script.selling_points.length > 0 && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1.5">卖点</div>
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {analysis.parsed_script.selling_points.map((sp, i) => (
+                                                                    <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#7CB8F5]/10 text-[#5a9fe0] text-xs font-medium">
+                                                                        <Tag className="w-3 h-3" />{sp}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {analysis.parsed_script.visual_points && analysis.parsed_script.visual_points.length > 0 && (
+                                                        <div>
+                                                            <div className="text-xs text-neutral-400 mb-1.5">画面要点</div>
+                                                            <ul className="space-y-1">
+                                                                {analysis.parsed_script.visual_points.map((vp, i) => (
+                                                                    <li key={i} className="flex items-start gap-1.5 text-sm text-neutral-700">
+                                                                        <Eye className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0 mt-0.5" />{vp}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* 口播逐字稿（折叠） */}
+                                        {analysis.transcript?.text && (
+                                            <div className="border border-neutral-200 rounded-xl overflow-hidden">
+                                                <button
+                                                    onClick={() => setShowTranscript((v) => !v)}
+                                                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-neutral-50 transition-colors"
+                                                >
+                                                    <span className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+                                                        <FileText className="w-4 h-4 text-neutral-400" />口播逐字稿
+                                                    </span>
+                                                    <ChevronDown className={cn('w-4 h-4 text-neutral-400 transition-transform', showTranscript && 'rotate-180')} />
+                                                </button>
+                                                {showTranscript && (
+                                                    <div className="px-4 pb-4">
+                                                        <div className="flex justify-end mb-2">
+                                                            <button onClick={() => handleCopy(analysis.transcript!.text, 'transcript')} className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-[#7CB8F5]">
+                                                                {copiedId === 'transcript' ? <><Check className="w-3 h-3 text-success" />已复制</> : <><Copy className="w-3 h-3" />复制</>}
+                                                            </button>
+                                                        </div>
+                                                        <p className="text-sm text-neutral-700 leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">{analysis.transcript.text}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* 画面理解摘要（折叠） */}
+                                        {analysis.visual_summary?.summary && (
+                                            <div className="border border-neutral-200 rounded-xl overflow-hidden">
+                                                <button
+                                                    onClick={() => setShowVisual((v) => !v)}
+                                                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-neutral-50 transition-colors"
+                                                >
+                                                    <span className="flex items-center gap-2 text-sm font-medium text-neutral-700">
+                                                        <Eye className="w-4 h-4 text-neutral-400" />画面理解摘要
+                                                        {analysis.visual_summary.frames?.length ? <span className="text-xs text-neutral-400">（{analysis.visual_summary.frames.length} 帧）</span> : null}
+                                                    </span>
+                                                    <ChevronDown className={cn('w-4 h-4 text-neutral-400 transition-transform', showVisual && 'rotate-180')} />
+                                                </button>
+                                                {showVisual && (
+                                                    <div className="px-4 pb-4">
+                                                        <p className="text-sm text-neutral-700 leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">{analysis.visual_summary.summary}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </motion.div>
+                                )}
                             </motion.div>
                         )}
                     </AnimatePresence>
