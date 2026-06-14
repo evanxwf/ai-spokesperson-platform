@@ -54,3 +54,30 @@ async def test_dh_happy_path():
     assert out["status"] == "completed"
     assert out["audio_url"].startswith("https://oss/")
     assert out["video_url"].startswith("https://oss/")
+
+
+# ── Task 7: API 端点测试 ─────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_create_dh_endpoint(monkeypatch):
+    from httpx import AsyncClient, ASGITransport
+    from app.main import app
+    import app.api.digital_human as dh
+    from app.database import get_db
+    from unittest.mock import AsyncMock, MagicMock
+    mock_db = MagicMock()
+    mock_db.add = MagicMock()
+    mock_db.commit = AsyncMock()
+    async def override_db():
+        yield mock_db
+    app.dependency_overrides[get_db] = override_db
+    async def fake_run(*a, **k): pass
+    monkeypatch.setattr(dh, "run_digital_human", fake_run)
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+            r = await c.post("/api/v1/digital-human/create",
+                             json={"image_url":"http://i/x.jpg","script_text":"测试口播","voice_id":"longxiaochun"})
+        assert r.status_code == 200
+        assert r.json()["status"] == "pending"
+    finally:
+        app.dependency_overrides.clear()
