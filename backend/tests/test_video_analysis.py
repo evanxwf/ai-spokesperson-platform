@@ -25,3 +25,9 @@ async def test_mock_vision_describes_frames():
     p = MockVisionProvider()
     out = await p.analyze_frames(["http://minio/x.jpg"], "描述画面卖点")
     assert isinstance(out, str) and out
+
+
+def test_qwen_provider_instantiates():
+    from app.providers.llm.qwen import QwenProvider
+    p = QwenProvider(api_key="test", model="qwen-max")
+    assert p.calculate_cost(1000, 1000) == round(0.02+0.06, 4)
