@@ -57,13 +57,12 @@ async def admin_login(token: str, db: AsyncSession = Depends(get_db)):
 
     user = await auth_service.get_user_by_phone(db, "00000000000")
     if user is None:
-        from app.services.auth_service import hash_password
         from app.models.db_models import User
         import uuid
         user = User(
             id=str(uuid.uuid4()),
             phone="00000000000",
-            password_hash=hash_password("admin"),
+            password_hash=auth_service.hash_password(str(uuid.uuid4())),
             nickname="管理员",
             points_balance=0,
             role="admin",
