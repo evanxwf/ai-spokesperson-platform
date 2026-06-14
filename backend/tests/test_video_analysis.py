@@ -7,3 +7,13 @@ def test_video_analysis_table_columns():
             "visual_summary","parsed_script","error_message","cost",
             "created_at","updated_at"} <= cols
     assert VideoAnalysis.__tablename__ == "video_analysis"
+
+
+@pytest.mark.asyncio
+async def test_mock_asr_returns_transcript():
+    from app.providers.asr.mock import MockASRProvider
+    p = MockASRProvider()
+    t = await p.transcribe("http://minio/ai-video/downloads/x.mp4")
+    assert t.text
+    assert isinstance(t.segments, list) and t.segments
+    assert {"begin_ms","end_ms","text"} <= set(t.segments[0].keys())

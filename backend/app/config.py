@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     QWEN_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     OPENAI_API_KEY: str = ""
 
+    # --- ASR ---
+    ASR_MODEL: str = "paraformer-v2"
+
     # --- TTS ---
     VOLCANO_APP_ID: str = ""
     VOLCANO_TOKEN: str = ""
