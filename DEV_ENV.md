@@ -265,6 +265,20 @@ npm run migrate                   # 可能有新迁移（最重要！）
 
 然后重启两个开发服务器。
 
+### 15. 免密管理员登录
+
+任意受保护页面带上 `?token=dev-admin-token-16ch` 即可自动以管理员身份登录，无需经过登录页：
+
+```
+http://localhost:18888/#/dashboard?token=dev-admin-token-16ch
+http://localhost:18888/#/script-studio?token=dev-admin-token-16ch
+http://localhost:18888/#/admin/points?token=dev-admin-token-16ch
+```
+
+支持所有需要登录的页面：`/dashboard`、`/script-studio`、`/video-creation`、`/batch-jobs`、`/assets`、`/task-center`、`/points`、`/admin/points`。
+
+管理员密钥默认值 `dev-admin-token-16ch`，定义在 `backend/app/config.py` 的 `ADMIN_SECRET_TOKEN`。
+
 ## 核心配置文件速查
 
 | 文件 | 作用 | 是否需要改 |
