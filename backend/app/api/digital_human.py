@@ -67,6 +67,10 @@ async def create_dh(req: CreateDHRequest, db: AsyncSession = Depends(get_db)):
 
 @router.get("/digital-human/{job_id}")
 async def get_dh(job_id: str, db: AsyncSession = Depends(get_db)):
+    try:
+        _uuid.UUID(job_id)  # 非法 UUID → 视为未找到，避免 DB 抛错变 500
+    except ValueError:
+        raise HTTPException(status_code=404, detail="未找到任务")
     row = await db.get(DigitalHumanVideo, job_id)
     if row is None:
         raise HTTPException(status_code=404, detail="未找到任务")
