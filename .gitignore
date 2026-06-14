@@ -9,6 +9,11 @@ dist/
 .env
 .env.local
 .env.*.local
+# 凭证/密钥导出文件（如阿里云 AccessKey CSV）- 切勿提交
+*.csv
+
+# ===== Test / verification artifacts =====
+.playwright-mcp/
 
 # ===== OS generated =====
 .DS_Store
