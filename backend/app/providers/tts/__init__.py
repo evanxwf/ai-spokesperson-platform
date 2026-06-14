@@ -16,4 +16,8 @@ class TTSFactory:
             )
         if provider_name == "elevenlabs":
             return ElevenLabsTTS(api_key=settings.ELEVENLABS_API_KEY)
+        if provider_name == "cosyvoice":
+            from app.providers.tts.dashscope import CosyVoiceTTS
+            return CosyVoiceTTS(api_key=settings.QWEN_API_KEY, model=settings.TTS_MODEL,
+                                default_voice=settings.DEFAULT_TTS_VOICE)
         return MockTTS()
