@@ -6,12 +6,14 @@ import VideoCreation from './pages/VideoCreation'
 import BatchJobs from './pages/BatchJobs'
 import AssetLibrary from './pages/AssetLibrary'
 import TaskCenter from './pages/TaskCenter'
+import Login from './pages/Login'
 import Layout from './components/Layout'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
       <Route element={<Layout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/script-studio" element={<ScriptStudio />} />
