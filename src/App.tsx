@@ -24,7 +24,7 @@ export default function App() {
         <Route path="/assets" element={<AssetLibrary />} />
         <Route path="/task-center" element={<TaskCenter />} />
         <Route path="/points" element={<Points />} />
-        <Route path="/admin-points" element={<AdminPoints />} />
+        <Route path="/admin/points" element={<AdminPoints />} />
       </Route>
     </Routes>
   )
