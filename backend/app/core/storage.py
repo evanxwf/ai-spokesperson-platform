@@ -4,6 +4,7 @@ Supports MinIO (development) and Alibaba Cloud OSS (production).
 See TECH_SPEC §8.1 storage architecture.
 """
 
+import asyncio
 import io
 from abc import ABC, abstractmethod
 from typing import Optional
@@ -109,28 +110,41 @@ class MinIOStorage(StorageBackend):
 
 
 class OSSStorage(StorageBackend):
-    """Aliyun OSS storage backend (for production)."""
+    """Aliyun OSS storage backend (for production / DashScope 联调)。
+
+    oss2 是同步 SDK，用 asyncio.to_thread 包装避免阻塞事件循环。
+    endpoint 形如 ``oss-cn-hangzhou.aliyuncs.com``（不含协议）。
+    """
 
     def __init__(self, endpoint: str, access_key: str, secret_key: str, bucket: str):
-        self.endpoint = endpoint
-        self.access_key = access_key
-        self.secret_key = secret_key
-        self.bucket = bucket
+        import oss2
+
+        self.endpoint = endpoint.replace("https://", "").replace("http://", "").rstrip("/")
+        self.bucket_name = bucket
+        auth = oss2.Auth(access_key, secret_key)
+        self._bucket = oss2.Bucket(auth, f"https://{self.endpoint}", bucket)
 
     async def upload(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> str:
-        raise NotImplementedError
+        await asyncio.to_thread(
+            self._bucket.put_object, key, data, headers={"Content-Type": content_type}
+        )
+        return self._public_url(key)
 
     async def download(self, key: str) -> bytes:
-        raise NotImplementedError
+        obj = await asyncio.to_thread(self._bucket.get_object, key)
+        return obj.read()
 
     async def delete(self, key: str) -> None:
-        raise NotImplementedError
+        await asyncio.to_thread(self._bucket.delete_object, key)
 
     async def exists(self, key: str) -> bool:
-        raise NotImplementedError
+        return await asyncio.to_thread(self._bucket.object_exists, key)
 
     async def get_presigned_url(self, key: str, expires: int = 3600) -> str:
-        raise NotImplementedError
+        return await asyncio.to_thread(self._bucket.sign_url, "GET", key, expires)
+
+    def _public_url(self, key: str) -> str:
+        return f"https://{self.bucket_name}.{self.endpoint}/{key}"
 
 
 def get_storage() -> StorageBackend:
