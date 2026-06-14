@@ -7,7 +7,6 @@ import asyncio
 from http import HTTPStatus
 
 import httpx
-import dashscope
 from dashscope.audio.asr import Transcription
 
 from app.providers.asr.base import ASRProvider, Transcript
@@ -17,7 +16,7 @@ class DashScopeASRProvider(ASRProvider):
     """paraformer-v2 录音文件识别（异步任务）。file_url 须可公网访问（MinIO 公开 URL）。"""
 
     def __init__(self, api_key: str, model: str = "paraformer-v2"):
-        dashscope.api_key = api_key
+        self.api_key = api_key
         self.model = model
 
     async def transcribe(self, file_url: str, language_hints: list[str] | None = None) -> Transcript:
@@ -25,9 +24,12 @@ class DashScopeASRProvider(ASRProvider):
 
         def _submit_and_wait():
             task = Transcription.async_call(
-                model=self.model, file_urls=[file_url], language_hints=language_hints
+                model=self.model,
+                file_urls=[file_url],
+                language_hints=language_hints,
+                api_key=self.api_key,
             )
-            return Transcription.wait(task=task.output.task_id)
+            return Transcription.wait(task=task.output.task_id, api_key=self.api_key)
 
         resp = await asyncio.to_thread(_submit_and_wait)
         if resp.status_code != HTTPStatus.OK:
@@ -38,7 +40,9 @@ class DashScopeASRProvider(ASRProvider):
             raise RuntimeError("ASR 未返回有效结果")
 
         async with httpx.AsyncClient(timeout=30) as client:
-            data = (await client.get(results[0]["transcription_url"])).json()
+            r = await client.get(results[0]["transcription_url"])
+            r.raise_for_status()
+            data = r.json()
 
         text_parts, segments = [], []
         for tr in data.get("transcripts", []):

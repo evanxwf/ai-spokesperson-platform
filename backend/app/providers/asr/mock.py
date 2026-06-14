@@ -1,3 +1,8 @@
+"""
+Mock ASR provider — returns a realistic mock transcript without calling real APIs.
+Used during development until real ASR API integration is complete.
+"""
+
 from app.providers.asr.base import ASRProvider, Transcript
 
 
