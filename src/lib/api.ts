@@ -916,3 +916,71 @@ export async function rewriteScript(request: RewriteRequest): Promise<RewriteRes
         throw err;
     }
 }
+
+// ── 视频 AI 文案解析 ──
+
+export interface AnalyzeLinkResponse {
+    video_id: string;
+    analysis_id: string;
+    status: string;
+}
+
+export interface AnalysisTranscript {
+    text: string;
+    segments: { begin_ms: number; end_ms: number; text: string }[];
+}
+
+export interface ParsedScript {
+    title?: string;
+    hook?: string;
+    body?: string;
+    cta?: string;
+    selling_points?: string[];
+    visual_points?: string[];
+}
+
+export interface VideoAnalysisResult {
+    status: 'pending' | 'processing' | 'completed' | 'failed';
+    transcript?: AnalysisTranscript | null;
+    visual_summary?: { frames: { url: string }[]; summary: string } | null;
+    parsed_script?: ParsedScript | null;
+    error_message?: string | null;
+}
+
+/** 发起视频 AI 文案解析（内部会先确保视频已下载，命中缓存则秒回）。 */
+export async function analyzeFromLink(url: string): Promise<AnalyzeLinkResponse> {
+    const token = localStorage.getItem('auth_token');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120000);
+    try {
+        const res = await fetch(`${API_BASE}/videos/analyze-from-link`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ url }),
+            signal: controller.signal,
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || `解析发起失败: ${res.status}`);
+        }
+        return res.json();
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+/** 获取某视频的解析结果（前端轮询调用）。 */
+export async function getVideoAnalysis(videoId: string): Promise<VideoAnalysisResult> {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`${API_BASE}/videos/analysis/${videoId}`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || `获取解析结果失败: ${res.status}`);
+    }
+    return res.json();
+}
