@@ -27,3 +27,30 @@ async def test_mock_avatar_provider():
     assert tid
     url = await p.wait_for_completion(tid)
     assert url.endswith(".mp4")
+
+
+@pytest.mark.asyncio
+async def test_dh_rejects_long_script():
+    from app.services.digital_human_service import DigitalHumanService
+    svc = DigitalHumanService()
+    out = await svc.generate(job_id="1", image_url="http://i/x.jpg",
+                             script_text="字"*2000, voice_id="longxiaochun")
+    assert out["status"] == "failed" and "过长" in out["error_message"]
+
+@pytest.mark.asyncio
+async def test_dh_happy_path():
+    from app.services.digital_human_service import DigitalHumanService
+    from app.providers.tts.mock import MockTTS
+    from app.providers.avatar.mock import MockAvatarProvider
+    class FakeStorage:
+        async def upload(self, key, data, content_type="application/octet-stream"):
+            return f"https://oss/{key}"
+    async def fake_fetch(url):
+        return b"fakevideo"
+    svc = DigitalHumanService(tts=MockTTS(), avatar=MockAvatarProvider(),
+                              storage=FakeStorage(), video_fetcher=fake_fetch)
+    out = await svc.generate(job_id="1", image_url="http://i/x.jpg",
+                             script_text="家人们这款产品真的绝了", voice_id="zh_female_gentle")
+    assert out["status"] == "completed"
+    assert out["audio_url"].startswith("https://oss/")
+    assert out["video_url"].startswith("https://oss/")
