@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import CountUp from 'react-countup'
@@ -77,6 +77,14 @@ const fadeUp = {
 const staggerContainer = {
     hidden: {},
     visible: { transition: { staggerChildren: 0.08 } },
+}
+
+const BATCH_STATUS_MAP: Record<string, 'completed' | 'processing' | 'pending' | 'failed'> = {
+    completed: 'completed',
+    processing: 'processing',
+    pending: 'pending',
+    failed: 'failed',
+    cancelled: 'failed',
 }
 
 /* ------------------------------------------------------------------ */
@@ -247,36 +255,32 @@ export default function Dashboard() {
     const [tasks, setTasks] = useState<TaskItem[]>([])
     const [batches, setBatches] = useState<BatchJobItem[]>([])
 
-    useEffect(() => {
-        let cancelled = false
-        async function fetchData() {
-            setLoading(true)
-            setError(null)
-            try {
-                const [s, t, taskRes, batchRes] = await Promise.all([
-                    getDashboardStats(),
-                    getActivityTrend(7),
-                    listTasks(1, 5),
-                    listBatchJobs(1, 3),
-                ])
-                if (!cancelled) {
-                    setStats(s)
-                    setTrend(t)
-                    setTasks(taskRes.items)
-                    setBatches(batchRes.items)
-                }
-            } catch (e) {
-                if (!cancelled) {
-                    setError(e instanceof Error ? e.message : '加载失败')
-                }
-            } finally {
-                if (!cancelled) setLoading(false)
-            }
+    const fetchData = useCallback(async () => {
+        setLoading(true)
+        setError(null)
+        try {
+            const [s, t, taskRes, batchRes] = await Promise.all([
+                getDashboardStats(),
+                getActivityTrend(7),
+                listTasks(1, 5),
+                listBatchJobs(1, 3),
+            ])
+            setStats(s)
+            setTrend(t)
+            setTasks(taskRes.items)
+            setBatches(batchRes.items)
+        } catch (e) {
+            setError(e instanceof Error ? e.message : '加载失败')
+        } finally {
+            setLoading(false)
         }
-        fetchData()
-        return () => { cancelled = true }
     }, [])
 
+    useEffect(() => {
+        fetchData()
+    }, [fetchData])
+
+    // TODO: implement actual API calls for download/retry/cancel/view actions
     const handleAction = (action: string) => {
         // eslint-disable-next-line no-console
         console.log(`[Dashboard] Action: ${action}`)
@@ -340,7 +344,7 @@ export default function Dashboard() {
                         variant="outline"
                         size="sm"
                         className="h-8 border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10"
-                        onClick={() => window.location.reload()}
+                        onClick={fetchData}
                     >
                         <RefreshCw className="w-3.5 h-3.5 mr-1" />
                         重试
@@ -482,14 +486,7 @@ export default function Dashboard() {
                                     const progressPercent = batch.total_jobs > 0
                                         ? Math.round((batch.completed_jobs / batch.total_jobs) * 100)
                                         : 0
-                                    const statusMap: Record<string, 'completed' | 'processing' | 'pending' | 'failed'> = {
-                                        completed: 'completed',
-                                        processing: 'processing',
-                                        pending: 'pending',
-                                        failed: 'failed',
-                                        cancelled: 'failed',
-                                    }
-                                    const mappedStatus = statusMap[batch.status] || 'pending'
+                                    const mappedStatus = BATCH_STATUS_MAP[batch.status] || 'pending'
                                     return (
                                         <div
                                             key={batch.id}
