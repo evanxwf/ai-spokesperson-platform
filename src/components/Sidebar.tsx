@@ -8,23 +8,28 @@ import {
   Layers,
   Image,
   ClipboardList,
+  Coins,
+  Shield,
   ChevronLeft,
   ChevronRight,
   Sparkles,
   Crown,
 } from 'lucide-react'
-
-const sidebarItems = [
-  { to: '/dashboard', icon: LayoutDashboard, label: '工作台' },
-  { to: '/script-studio', icon: FileText, label: 'AI脚本' },
-  { to: '/video-creation', icon: Video, label: '视频制作' },
-  { to: '/batch-jobs', icon: Layers, label: '批量生成' },
-  { to: '/assets', icon: Image, label: '素材库' },
-  { to: '/task-center', icon: ClipboardList, label: '任务中心' },
-]
+import { isAdmin } from '@/lib/auth'
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
+
+  const sidebarItems = [
+    { to: '/dashboard', icon: LayoutDashboard, label: '工作台' },
+    { to: '/script-studio', icon: FileText, label: 'AI脚本' },
+    { to: '/video-creation', icon: Video, label: '视频制作' },
+    { to: '/batch-jobs', icon: Layers, label: '批量生成' },
+    { to: '/assets', icon: Image, label: '素材库' },
+    { to: '/task-center', icon: ClipboardList, label: '任务中心' },
+    { to: '/points', icon: Coins, label: '我的积分' },
+    ...(isAdmin() ? [{ to: '/admin/points', icon: Shield, label: '积分管理' }] : []),
+  ]
 
   return (
     <aside
