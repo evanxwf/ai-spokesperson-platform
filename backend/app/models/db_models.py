@@ -340,6 +340,30 @@ class VideoAnalysis(Base):
     )
 
 
+class DigitalHumanVideo(Base):
+    __tablename__ = "digital_human_video"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    source_video_id = Column(String(19))
+    image_url = Column(Text, nullable=False)
+    script_text = Column(Text, nullable=False)
+    voice_id = Column(String(40), nullable=False)
+    status = Column(String(12), nullable=False, default="pending")
+    audio_url = Column(Text)
+    video_url = Column(Text)
+    did_talk_id = Column(String(64))
+    error_message = Column(String(500))
+    cost = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','processing','completed','failed')", name="ck_dhv_status"),
+        Index("ix_dhv_user_created", "user_id", text("created_at DESC")),
+    )
+
+
 class Asset(Base):
     __tablename__ = "assets"
 
