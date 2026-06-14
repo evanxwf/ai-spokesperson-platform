@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.logging_config import RequestLoggingMiddleware, setup_logging
-from app.api import scripts, tts, avatars, videos, batches, assets, tasks, templates
+from app.api import scripts, tts, avatars, videos, batches, assets, tasks, templates, auth as auth_api
 
 setup_logging()
 logger = logging.getLogger("ai-spokesperson")
@@ -94,6 +94,7 @@ app.include_router(batches.router, prefix="/api/v1")
 app.include_router(assets.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(templates.router, prefix="/api/v1")
+app.include_router(auth_api.router, prefix="/api/v1")
 
 
 # --- Health check ---
