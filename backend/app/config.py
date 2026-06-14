@@ -52,6 +52,15 @@ class Settings(BaseSettings):
     QWEN_BASE_URL: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     OPENAI_API_KEY: str = ""
 
+    # --- 视频解析 (DashScope: ASR/视觉/融合复用 QWEN_API_KEY) ---
+    DASHSCOPE_ASR_BASE_URL: str = "https://dashscope.aliyuncs.com/api/v1"  # 北京区 ASR
+    ASR_MODEL: str = "paraformer-v2"
+    VISION_MODEL: str = "qwen-vl-max"
+    FUSION_MODEL: str = "qwen-max"
+    VIDEO_ANALYSIS_MAX_DURATION_S: int = 300   # >5min 拒绝
+    VIDEO_ANALYSIS_MAX_FRAMES: int = 12        # 抽帧封顶
+    VIDEO_ANALYSIS_SCENE_THRESHOLD: float = 0.3
+
     # --- TTS ---
     VOLCANO_APP_ID: str = ""
     VOLCANO_TOKEN: str = ""

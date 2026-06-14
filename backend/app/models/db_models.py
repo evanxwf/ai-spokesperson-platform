@@ -315,6 +315,30 @@ class DownloadCache(Base):
     )
 
 
+class VideoAnalysis(Base):
+    __tablename__ = "video_analysis"
+
+    id = Column(UUID(as_uuid=False), primary_key=True, default=_new_uuid)
+    video_id = Column(String(19), nullable=False)   # 软关联 download_cache.video_id
+    user_id = Column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    status = Column(String(12), nullable=False, default="pending")
+    transcript = Column(JSONB)        # { text, segments:[{begin_ms,end_ms,text}] }
+    visual_summary = Column(JSONB)    # { frames:[{url,desc}], summary }
+    parsed_script = Column(JSONB)     # { title,hook,body,cta,selling_points[],visual_points[] }
+    error_message = Column(String(500))
+    cost = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime(timezone=True), default=_now)
+    updated_at = Column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','processing','completed','failed')",
+            name="ck_video_analysis_status",
+        ),
+        Index("ix_video_analysis_video_id", "video_id"),
+    )
+
+
 class Asset(Base):
     __tablename__ = "assets"
 

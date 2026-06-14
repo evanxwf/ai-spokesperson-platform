@@ -164,6 +164,24 @@ class TaskService:
             return 0
 
         import uuid as _uuid
+
+        # Ensure the demo-data owner exists; video_jobs / batch_jobs FK to users.id.
+        # Uses a random, unknowable password hash (token-only account), matching
+        # the admin-login pattern in app/api/auth.py.
+        from app.models.db_models import User as UserORM
+        from app.services import auth_service
+        owner = await self.db.get(UserORM, uid)
+        if owner is None:
+            self.db.add(UserORM(
+                id=uid,
+                phone="00000000001",
+                password_hash=auth_service.hash_password(str(_uuid.uuid4())),
+                nickname="演示用户",
+                points_balance=100000,
+                role="admin",
+            ))
+            await self.db.flush()
+
         now = datetime.now(timezone.utc)
 
         demo_jobs = [

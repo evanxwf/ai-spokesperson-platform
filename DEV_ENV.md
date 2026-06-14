@@ -171,6 +171,7 @@ npx tsc -b --noEmit
 | PostgreSQL | 15+ | 数据库 |
 | Redis | 7+ | 缓存 + Celery 消息队列 |
 | Docker | 24+ | 可选，用于快速启动 PG/Redis |
+| ffmpeg | 6+ | 视频解析抽帧/转码，`brew install ffmpeg`（macOS）或 Docker 镜像内 `apt-get install -y ffmpeg` |
 
 ### 后端快速开始
 
