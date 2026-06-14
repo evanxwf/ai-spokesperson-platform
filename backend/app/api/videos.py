@@ -185,7 +185,7 @@ async def analyze_from_link(
 
     video_id = dl["video_id"]
     video_url = dl["video_url"]
-    duration = dl.get("duration", 0)
+    duration = (dl.get("duration", 0) or 0) // 1000  # 抖音返回毫秒，转秒（护栏 VIDEO_ANALYSIS_MAX_DURATION_S 按秒）
 
     # 缓存命中：已有完成的解析记录直接返回
     existing = (
