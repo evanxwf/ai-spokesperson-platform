@@ -1,10 +1,11 @@
 """
 Point service: balance, recharge, consume, refund, transaction history.
 """
+import logging
 import uuid
 from typing import List, Tuple
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException
 
@@ -31,13 +32,17 @@ async def recharge(
     if amount <= 0:
         raise HTTPException(status_code=400, detail="充值金额必须大于0")
 
-    user = await db.get(User, user_id)
-    if user is None:
+    result = await db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(points_balance=User.points_balance + amount)
+        .returning(User.points_balance)
+    )
+    row = result.fetchone()
+    if row is None:
         raise HTTPException(status_code=404, detail="用户不存在")
 
-    old_balance = user.points_balance
-    new_balance = old_balance + amount
-    user.points_balance = new_balance
+    new_balance = row[0]
 
     tx = PointTransaction(
         id=str(uuid.uuid4()),
@@ -65,16 +70,21 @@ async def recharge(
 
 
 async def consume(db: AsyncSession, user_id: str, video_job_id: str) -> None:
-    user = await db.get(User, user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="用户不存在")
-
-    if user.points_balance < POINTS_PER_VIDEO:
+    result = await db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .where(User.points_balance >= POINTS_PER_VIDEO)
+        .values(points_balance=User.points_balance - POINTS_PER_VIDEO)
+        .returning(User.points_balance)
+    )
+    row = result.fetchone()
+    if row is None:
+        user = await db.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="用户不存在")
         raise HTTPException(status_code=402, detail="积分不足")
 
-    old_balance = user.points_balance
-    new_balance = old_balance - POINTS_PER_VIDEO
-    user.points_balance = new_balance
+    new_balance = row[0]
 
     tx = PointTransaction(
         id=str(uuid.uuid4()),
@@ -91,13 +101,20 @@ async def consume(db: AsyncSession, user_id: str, video_job_id: str) -> None:
 
 
 async def refund(db: AsyncSession, user_id: str, video_job_id: str) -> None:
-    user = await db.get(User, user_id)
-    if user is None:
-        return  # user may have been deleted
+    result = await db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(points_balance=User.points_balance + POINTS_PER_VIDEO)
+        .returning(User.points_balance)
+    )
+    row = result.fetchone()
+    if row is None:
+        logging.getLogger("ai-spokesperson").warning(
+            "Refund failed - user %s not found for job %s", user_id, video_job_id
+        )
+        return
 
-    old_balance = user.points_balance
-    new_balance = old_balance + POINTS_PER_VIDEO
-    user.points_balance = new_balance
+    new_balance = row[0]
 
     tx = PointTransaction(
         id=str(uuid.uuid4()),
