@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     SECRET_KEY: str = "change-me-to-a-random-string"
 
+    # --- Logging ---
+    LOG_DIR: str = "logs"
+    LOG_LEVEL: str = "DEBUG"
+    LOG_FILE_MAX_BYTES: int = 10 * 1024 * 1024  # 10 MB
+    LOG_FILE_BACKUP_COUNT: int = 30
+
     # --- Admin ---
     ADMIN_SECRET_TOKEN: str = "dev-admin-token-16ch"
 

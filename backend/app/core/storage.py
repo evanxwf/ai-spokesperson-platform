@@ -117,10 +117,20 @@ class OSSStorage(StorageBackend):
     """
 
     def __init__(self, endpoint: str, access_key: str, secret_key: str, bucket: str):
+        import os as _os
         import oss2
 
         self.endpoint = endpoint.replace("https://", "").replace("http://", "").rstrip("/")
         self.bucket_name = bucket
+
+        # OSS 国内直连即可，不经过系统代理；但 requests 会从 Windows 注册表
+        # 自动读取代理（127.0.0.1:7890），导致 OSS 请求被代理误断。
+        # 通过 NO_PROXY 让 OSS 域名绕过代理，其他请求不受影响。
+        _no_proxy = _os.environ.get("NO_PROXY", "")
+        if ".aliyuncs.com" not in _no_proxy:
+            _new = f"{_no_proxy},*.aliyuncs.com" if _no_proxy else "*.aliyuncs.com"
+            _os.environ["NO_PROXY"] = _new
+
         auth = oss2.Auth(access_key, secret_key)
         self._bucket = oss2.Bucket(auth, f"https://{self.endpoint}", bucket)
 

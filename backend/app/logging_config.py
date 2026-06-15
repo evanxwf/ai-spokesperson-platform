@@ -1,11 +1,13 @@
 """
 Application logging configuration.
-Provides structured console logging for development and JSON logging for production.
+Console + daily-rotating file output.
 """
 
 import logging
+import os
 import sys
 import time
+from logging.handlers import TimedRotatingFileHandler
 from typing import Callable
 
 from fastapi import Request, Response
@@ -15,11 +17,31 @@ from app.config import settings
 
 
 def setup_logging() -> None:
-    level = logging.DEBUG if settings.DEBUG else logging.INFO
+    level = getattr(logging, settings.LOG_LEVEL.upper(), logging.DEBUG)
     fmt = "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(logging.Formatter(fmt, datefmt="%Y-%m-%d %H:%M:%S"))
-    logging.basicConfig(level=level, handlers=[handler], force=True)
+    formatter = logging.Formatter(fmt, datefmt="%Y-%m-%d %H:%M:%S")
+
+    handlers: list[logging.Handler] = []
+
+    # Console
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    handlers.append(console_handler)
+
+    # File — daily rotation, kept under LOG_DIR
+    log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), settings.LOG_DIR)
+    os.makedirs(log_dir, exist_ok=True)
+    file_handler = TimedRotatingFileHandler(
+        filename=os.path.join(log_dir, "app.log"),
+        when="midnight",
+        interval=1,
+        backupCount=settings.LOG_FILE_BACKUP_COUNT,
+        encoding="utf-8",
+    )
+    file_handler.setFormatter(formatter)
+    handlers.append(file_handler)
+
+    logging.basicConfig(level=level, handlers=handlers, force=True)
 
     # Quiet noisy third-party loggers
     logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)

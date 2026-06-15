@@ -3,8 +3,15 @@ FastAPI application entry point.
 Registers all API routers, CORS middleware, and lifecycle events.
 """
 
+import asyncio
 import logging
+import sys
 from contextlib import asynccontextmanager
+
+# Windows ProactorEventLoop does not support subprocess (ffmpeg keyframe extraction).
+# Must switch to SelectorEventLoop before any async code runs.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

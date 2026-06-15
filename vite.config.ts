@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [inspectAttr(), react()],
   server: {
     port: 18888,
-    allowedHosts: ['boxiaojiang.xuwenfan.tech', '.xuwenfan.tech'],
+    allowedHosts: ['boxiaojiang.xuwenfan.tech', '.xuwenfan.tech', '.cpolar.top'],
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:18889',
