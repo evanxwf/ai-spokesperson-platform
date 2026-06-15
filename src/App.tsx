@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import ScriptStudio from './pages/ScriptStudio'
+import ScriptStudioNew from './pages/ScriptStudioNew'
 import VideoCreation from './pages/VideoCreation'
 import BatchJobs from './pages/BatchJobs'
 import AssetLibrary from './pages/AssetLibrary'
@@ -20,6 +21,7 @@ export default function App() {
       <Route element={<AuthGuard><Layout /></AuthGuard>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/script-studio" element={<ScriptStudio />} />
+        <Route path="/script-studio-new" element={<ScriptStudioNew />} />
         <Route path="/video-creation" element={<VideoCreation />} />
         <Route path="/batch-jobs" element={<BatchJobs />} />
         <Route path="/assets" element={<AssetLibrary />} />

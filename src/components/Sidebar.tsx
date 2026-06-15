@@ -22,6 +22,7 @@ export default function Sidebar() {
   const sidebarItems = [
     { to: '/dashboard', icon: LayoutDashboard, label: '工作台' },
     { to: '/script-studio', icon: FileText, label: 'AI脚本' },
+    { to: '/script-studio-new', icon: Sparkles, label: 'AI脚本2.0' },
     { to: '/video-creation', icon: Video, label: '视频制作' },
     { to: '/batch-jobs', icon: Layers, label: '批量生成' },
     { to: '/assets', icon: Image, label: '素材库' },
