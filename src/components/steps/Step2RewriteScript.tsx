@@ -83,7 +83,7 @@ export default function Step2RewriteScript({ step1Data, onComplete, onBack }: St
         target_style: targetStyle,
         version_count: rewriteVersionCount,
       })
-      setScripts(res.scripts)
+      setScripts(res.scripts as ScriptItem[])
       setTitles(res.titles)
       setHashtags(res.hashtags || [])
       setIsLoading(false)

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, type ReactElement } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import {
@@ -76,16 +76,6 @@ interface Step1GetContentProps {
    Animation Variants
    ═══════════════════════════════════════════════════════════════════ */
 const easeStandard = [0.25, 0.46, 0.45, 0.94] as [number, number, number, number]
-const easeSpring = [0.34, 1.56, 0.64, 1] as [number, number, number, number]
-
-const fadeUp = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (d: number) => ({
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.4, delay: d, ease: easeStandard },
-    }),
-}
 
 const staggerContainer = {
     hidden: {},
@@ -137,13 +127,6 @@ export default function Step1GetContent({ onComplete, initialData }: Step1GetCon
     const urlValid = isValidDouyinUrl(url)
     const isDownloading = linkStep === 'downloading'
     const canProceedManual = selectedIndustry && selectedStyle && productInfo.trim().length > 5
-    const styleIdToName: Record<string, string> = {
-        grass: '种草型',
-        acquire: '获客型',
-        convert: '成交型',
-        knowledge: '知识型',
-        franchise: '招商型',
-    }
 
     /* ── Extract douyin URL from share text ── */
     const extractUrl = (text: string): string => {
@@ -280,9 +263,6 @@ export default function Step1GetContent({ onComplete, initialData }: Step1GetCon
             t.name.toLowerCase().includes(templateSearch.toLowerCase()) ||
             t.category.includes(templateSearch.toLowerCase()),
     )
-
-    /* ── Style name lookup ── */
-    const getStyleName = (styleId: string): string => styleIdToName[styleId] || styleId
 
     /* ═══════════════════════════════════════════════════════════════
        Render
