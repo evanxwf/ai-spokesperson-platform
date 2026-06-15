@@ -5,6 +5,7 @@ DigitalHumanService — 数字人视频生成核心编排服务。
 所有 provider 均支持依赖注入，便于测试使用 mock。
 """
 
+import asyncio
 import logging
 import httpx
 
@@ -17,10 +18,20 @@ logger = logging.getLogger("ai-spokesperson")
 
 
 async def _default_video_fetcher(url: str) -> bytes:
-    async with httpx.AsyncClient(timeout=120) as c:
-        r = await c.get(url)
-        r.raise_for_status()
-        return r.content
+    """下载 D-ID 生成的视频。D-ID 视频在美国 S3，国内下载不稳定，
+    故用较长超时 + 重试缓解 ReadTimeout。"""
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=30.0)) as c:
+                r = await c.get(url)
+                r.raise_for_status()
+                return r.content
+        except (httpx.ReadTimeout, httpx.ConnectError, httpx.RemoteProtocolError, httpx.PoolTimeout) as e:
+            last_err = e
+            logger.warning("下载 D-ID 视频失败(第%d次重试): %s", attempt + 1, e)
+            await asyncio.sleep(3)
+    raise last_err if last_err else RuntimeError("下载 D-ID 视频失败")
 
 
 class DigitalHumanService:
