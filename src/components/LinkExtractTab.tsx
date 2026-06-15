@@ -147,8 +147,11 @@ export default function LinkExtractTab() {
         try {
             const { job_id } = await createDigitalHuman({ image_url: dhImageUrl, script_text: dhScript,
                 voice_id: dhVoice, source_video_id: analyzedVideoId || undefined });
+            let attempts = 0;
+            const maxAttempts = 90; // 90 × 4s = 6 分钟超时保护，避免后台任务卡住时无限轮询
             const poll = async () => {
                 if (pollCancelled.current) return;
+                if (attempts++ >= maxAttempts) { setDhError('生成超时，请重试'); setDhStep('failed'); return; }
                 try {
                     const r = await getDigitalHuman(job_id);
                     if (r.status === 'completed') { setDhResult(r); setDhStep('done'); toast.success('数字人视频生成完成'); }
