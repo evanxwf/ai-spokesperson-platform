@@ -984,3 +984,54 @@ export async function getVideoAnalysis(videoId: string): Promise<VideoAnalysisRe
     }
     return res.json();
 }
+
+// ── 数字人视频 ──
+export interface DigitalHumanResult {
+    status: 'pending' | 'processing' | 'completed' | 'failed';
+    video_url?: string | null;
+    audio_url?: string | null;
+    error_message?: string | null;
+}
+
+export async function uploadDigitalHumanImage(file: File): Promise<{ image_url: string }> {
+    const token = localStorage.getItem('auth_token');
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/digital-human/upload-image`, {
+        method: 'POST',
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: form,
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '图片上传失败'); }
+    return res.json();
+}
+
+export async function createDigitalHuman(body: {
+    image_url: string; script_text: string; voice_id: string; source_video_id?: string;
+}): Promise<{ job_id: string; status: string }> {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`${API_BASE}/digital-human/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '创建失败'); }
+    return res.json();
+}
+
+export async function getDigitalHuman(jobId: string): Promise<DigitalHumanResult> {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(`${API_BASE}/digital-human/${jobId}`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || '查询失败'); }
+    return res.json();
+}
+
+export const COSYVOICE_VOICES = [
+    { id: 'longxiaochun', name: '龙小淳（女）' },
+    { id: 'longxiaoxia', name: '龙小夏（女）' },
+    { id: 'longwan', name: '龙婉（女）' },
+    { id: 'longcheng', name: '龙橙（男）' },
+    { id: 'longhua', name: '龙华（男）' },
+];

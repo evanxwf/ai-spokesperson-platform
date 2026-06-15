@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     # --- Digital Human / Avatar ---
     HEYGEN_API_KEY: str = ""
     DID_API_KEY: str = ""
+    DID_BASE_URL: str = "https://api.d-id.com"
+    TTS_MODEL: str = "cosyvoice-v1"
+    DEFAULT_TTS_VOICE: str = "longxiaochun"
+    DIGITAL_HUMAN_MAX_SCRIPT_LEN: int = 1000
+    DIGITAL_HUMAN_IMAGE_MAX_MB: int = 10
+    DID_MAX_WAIT_S: int = 300
 
     # --- Celery ---
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
