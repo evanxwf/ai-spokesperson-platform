@@ -5,6 +5,7 @@ See TECH_SPEC §4.2 provider comparison.
 """
 
 import asyncio
+import base64
 import httpx
 from app.providers.avatar.base import AvatarProvider
 
@@ -15,7 +16,9 @@ class DIDProvider(AvatarProvider):
     def __init__(self, api_key: str, base_url: str = "https://api.d-id.com"):
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
-        self._headers = {"Authorization": f"Basic {api_key}", "Content-Type": "application/json"}
+        # D-ID Basic 认证：明文 "username:password" 需 base64 编码；已编码的则直接用
+        auth_value = base64.b64encode(api_key.encode()).decode() if ":" in api_key else api_key
+        self._headers = {"Authorization": f"Basic {auth_value}", "Content-Type": "application/json"}
 
     async def create_video(self, audio_url: str, avatar_id: str, background_config: dict | None = None, **kwargs) -> str:
         source_url = kwargs.get("source_url") or avatar_id  # avatar_id 此处为数字人图片 URL
