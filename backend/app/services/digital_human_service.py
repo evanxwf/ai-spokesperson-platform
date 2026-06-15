@@ -70,11 +70,9 @@ class DigitalHumanService:
                 talk_id, max_wait=settings.DID_MAX_WAIT_S
             )
 
-            # 5. 下载并上传视频到对象存储
-            video_bytes = await self._fetch(did_url)
-            video_url = await self.storage.upload(
-                f"dh-video/{job_id}.mp4", video_bytes, content_type="video/mp4"
-            )
+            # 5. 直接使用 D-ID 视频 URL（不后端转存：D-ID 视频在美国 S3，
+            #    国内服务器跨境下载不稳定；前端 video 标签流式播放更可靠）
+            video_url = did_url
 
             cost = self.tts.calculate_cost(len(script_text))
 

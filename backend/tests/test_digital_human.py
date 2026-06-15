@@ -53,7 +53,7 @@ async def test_dh_happy_path():
                              script_text="家人们这款产品真的绝了", voice_id="zh_female_gentle")
     assert out["status"] == "completed"
     assert out["audio_url"].startswith("https://oss/")
-    assert out["video_url"].startswith("https://oss/")
+    assert out["video_url"].endswith(".mp4")  # 直接用 D-ID/mock 的 result_url，不再转存 OSS
 
 
 # ── Task 7: API 端点测试 ─────────────────────────────────────────────────────
