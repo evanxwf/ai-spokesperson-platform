@@ -74,7 +74,10 @@ export default function Step2RewriteScript({ step1Data, onComplete, onBack }: St
   }
 
   const handleRewrite = async () => {
-    if (!step1Data.sourceText) return
+    if (!step1Data.sourceText) {
+      toast.warning('没有可改写的文案', { description: '请返回 Step 1 完成 AI 解析后再试' })
+      return
+    }
     setIsLoading(true)
     try {
       const res = await rewriteScript({
@@ -89,6 +92,7 @@ export default function Step2RewriteScript({ step1Data, onComplete, onBack }: St
       setIsLoading(false)
       toast.success(`改写完成，生成${res.scripts.length}个版本`)
     } catch (err) {
+      console.error('rewriteScript error:', err)
       setIsLoading(false)
       toast.error('改写失败', { description: err instanceof Error ? err.message : '未知错误' })
     }
@@ -194,7 +198,7 @@ export default function Step2RewriteScript({ step1Data, onComplete, onBack }: St
               </div>
               <button onClick={handleRewrite} disabled={isLoading}
                 className="w-full h-11 rounded-lg text-sm font-semibold text-white bg-gradient-brand hover:brightness-110 transition-all flex items-center justify-center gap-2">
-                <Sparkles className="w-4 h-4" /> DeepSeek 改写生成
+                <Sparkles className="w-4 h-4" /> 改写生成
               </button>
             </div>
           )}
@@ -204,7 +208,7 @@ export default function Step2RewriteScript({ step1Data, onComplete, onBack }: St
             <div className="flex flex-col items-center py-16">
               <Loader2 className="w-10 h-10 text-primary-500 animate-spin mb-4" />
               <p className="text-base text-neutral-700 font-medium">
-                {step1Data.mode === 'link' ? 'DeepSeek 正在改写脚本…' : 'AI 正在生成脚本…'}
+                {step1Data.mode === 'link' ? '正在改写脚本…' : 'AI 正在生成脚本…'}
               </p>
               <p className="text-sm text-neutral-400 mt-1">预计10-30秒</p>
             </div>
