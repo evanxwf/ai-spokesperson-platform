@@ -1,30 +1,30 @@
-# AI 口播短视频批量生成平台
+# AI Spokesperson Video Generation Platform
 
-> 项目代号：AI Spokesperson Platform
+> Codename: AI Spokesperson Platform
 
-面向中小商家、销售团队、电商商家和短视频运营团队的 AI 数字人口播批量生成平台。
+An AI-powered digital spokesperson video generation platform for small businesses, sales teams, e-commerce merchants, and short-video operations teams.
 
-用户输入商品、门店、活动、文档或 Excel 数据后，系统自动生成口播脚本、标题、封面文案、配音、数字人口播视频、字幕和竖屏短视频，并支持批量出片与下载。
+Users provide products, store info, campaigns, documents, or Excel data, and the platform automatically generates spokesperson scripts, titles, cover copy, voiceovers, digital spokesperson videos, subtitles, and vertical short videos — with batch production and download support.
 
-## 技术栈
+## Tech Stack
 
 - React 19 + TypeScript + Vite
 - Tailwind CSS v3.4.19 + shadcn/ui
-- Framer Motion + GSAP (动画)
+- Framer Motion + GSAP (animations)
 - react-countup + react-dropzone
-- Recharts (图表)
+- Recharts (charts)
 
-## 文档
+## Documentation
 
-- [初始 PRD](docs/PRD.md)
+- [PRD](docs/PRD.md)
 
-## 页面
+## Pages
 
-| 页面 | 路由 | 说明 |
-|------|------|------|
-| 落地页 | `/` | 产品展示、功能介绍、定价方案 |
-| 工作台 | `/#/dashboard` | 数据统计、快捷操作、任务列表 |
-| AI脚本工作室 | `/#/script-studio` | AI脚本生成、模板库 |
-| 视频制作向导 | `/#/video-creation` | 5步向导式视频制作 |
-| 批量生成 | `/#/batch-jobs` | Excel/CSV批量视频生成 |
-| 素材库 | `/#/assets` | 素材上传与管理 |
+| Page | Route | Description |
+|------|-------|-------------|
+| Landing | `/` | Product showcase, features, pricing |
+| Dashboard | `/#/dashboard` | Statistics, quick actions, task list |
+| AI Script Studio | `/#/script-studio` | AI script generation, template library |
+| Video Creation | `/#/video-creation` | 5-step video creation wizard |
+| Batch Jobs | `/#/batch-jobs` | Excel/CSV batch video generation |
+| Asset Library | `/#/assets` | Asset upload and management |
